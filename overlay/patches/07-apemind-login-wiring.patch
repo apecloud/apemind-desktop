@@ -72,10 +72,11 @@ diff --git a/packages/experimental/liveshare/src/endpoint-classification.ts b/pa
 index 1242197b3b..5870eca4fa 100644
 --- a/packages/experimental/liveshare/src/endpoint-classification.ts
 +++ b/packages/experimental/liveshare/src/endpoint-classification.ts
-@@ -115,6 +115,17 @@ export const VIEWER_ENDPOINT_CLASSES = {
+@@ -115,6 +115,18 @@ export const VIEWER_ENDPOINT_CLASSES = {
    'account/startSignIn': 'owner-only', // owner account and sign-in; the served page never reads it
    'account/watch': 'owner-only', // owner account and sign-in; the served page never reads it
    'account/watchExpiry': 'owner-only', // owner account and sign-in; the served page never reads it
++  'apemindAuth/acknowledgePlaintextWarning': 'owner-only', // ApeMind account session; the served page never reads it
 +  'apemindAuth/approvePlaintextServer': 'owner-only', // ApeMind account session; the served page never reads it
 +  'apemindAuth/cancelBrowserLogin': 'owner-only', // ApeMind account session; the served page never reads it
 +  'apemindAuth/plaintextApproved': 'owner-only', // ApeMind account session; the served page never reads it

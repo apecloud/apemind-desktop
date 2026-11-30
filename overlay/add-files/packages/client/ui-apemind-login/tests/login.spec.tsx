@@ -1,23 +1,47 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { AccountState, OAuthAccountView } from '@deepseek-ai/dsh-apemind-login/types'
 import { LoginSection } from '../src/client/index.tsx'
 import type { LoginSectionProps } from '../src/client/index.tsx'
+import { createPlaintextStatus, PlaintextBadge, type PlaintextBadgeProps, type PlaintextStatus } from '../src/client/plaintext-status.tsx'
 import { en } from '../src/client/locales.ts'
 
 afterEach(cleanup)
 
-function renderLogin(remote: unknown): void {
+function translate(key: keyof typeof en, vars?: Record<string, string | number>): string {
+  let value = en[key] as string
+  for (const [name, replacement] of Object.entries(vars ?? {})) value = value.replace(`{${name}}`, String(replacement))
+  return value
+}
+
+function renderLogin(remote: unknown, plaintext?: PlaintextStatus): () => void {
   const props = {
     login: { remote: { apemindAuth: remote } },
-    t: (key: keyof typeof en, vars?: Record<string, string | number>) => {
-      let value = en[key] as string
-      for (const [name, replacement] of Object.entries(vars ?? {})) value = value.replace(`{${name}}`, String(replacement))
-      return value
-    },
+    plaintext,
+    t: translate,
   } as unknown as LoginSectionProps
-  render(<LoginSection {...props} />)
+  return render(<LoginSection {...props} />).unmount
+}
+
+function renderBadge(plaintext: PlaintextStatus, openSettings: () => void, wide = true): void {
+  const props = { wide, plaintext, openSettings, t: translate } as unknown as PlaintextBadgeProps
+  render(<PlaintextBadge {...props} />)
+}
+
+/** Host-side stand-in: acknowledgements live for one Host (app) session. */
+function plaintextHost(state: AccountState) {
+  const acknowledged = new Set<string>()
+  return {
+    state: vi.fn(async () => ({
+      ok: true as const,
+      value: { ...state, plaintextWarningPending: Boolean(state.plaintextServer) && !acknowledged.has(state.plaintextServer!) },
+    })),
+    acknowledgePlaintextWarning: vi.fn(async (server: string) => {
+      acknowledged.add(server)
+      return { ok: true as const, value: undefined }
+    }),
+  }
 }
 
 const account: OAuthAccountView = {
@@ -179,25 +203,88 @@ it('offers a copyable address when opening the device page fails', async () => {
   expect(screen.queryByText('private-process-diagnostic')).toBeNull()
 })
 
-it('shows the plaintext warning once and keeps the plaintext indicator on the connected account', async () => {
-  const plaintextAccount: OAuthAccountView = { ...account, origin: 'http://10.20.30.40:8000' }
-  const state: AccountState = {
-    activeId: null,
-    connections: [],
-    oauthConnections: [plaintextAccount],
-    oauth: plaintextAccount,
-    cliVersion: 'v0.7.59',
-    credentialStatus: { connectionId: plaintextAccount.id, available: true, error: null, storage: 'system' },
-    plaintextServer: 'http://10.20.30.40:8000',
-  }
-  renderLogin({ state: vi.fn(async () => ({ ok: true as const, value: state })) })
+const plaintextAccount: OAuthAccountView = { ...account, origin: 'http://10.20.30.40:8000' }
+const plaintextConnected: AccountState = {
+  activeId: null,
+  connections: [],
+  oauthConnections: [plaintextAccount],
+  oauth: plaintextAccount,
+  cliVersion: 'v0.7.59',
+  credentialStatus: { connectionId: plaintextAccount.id, available: true, error: null, storage: 'system' },
+  plaintextServer: 'http://10.20.30.40:8000',
+}
+
+it('shows the plaintext warning once per session and keeps the plaintext indicator on the connected account', async () => {
+  const host = plaintextHost(plaintextConnected)
+  const unmount = renderLogin(host)
   expect(await screen.findByRole('alertdialog', { name: en.plaintextWarningTitle })).toBeTruthy()
   expect(screen.getByText(en.plaintextBadge)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: en.plaintextWarningConfirm }))
   await waitFor(() => { expect(screen.queryByRole('alertdialog', { name: en.plaintextWarningTitle })).toBeNull() })
+  expect(host.acknowledgePlaintextWarning).toHaveBeenCalledWith('http://10.20.30.40:8000')
   // The persistent indicator stays after dismissing the prominent warning.
   expect(screen.getByText(en.plaintextBadge)).toBeTruthy()
   expect(document.querySelector('.apemind-plaintext-strip')).toBeTruthy()
+
+  // Leaving and reopening Settings in the same session does not warn again.
+  unmount()
+  renderLogin(host)
+  expect(await screen.findByRole('heading', { name: en.connected })).toBeTruthy()
+  expect(screen.queryByRole('alertdialog', { name: en.plaintextWarningTitle })).toBeNull()
+  expect(document.querySelector('.apemind-plaintext-strip')).toBeTruthy()
+  cleanup()
+
+  // A new app session (fresh Host) warns once again for the same server.
+  renderLogin(plaintextHost(plaintextConnected))
+  expect(await screen.findByRole('alertdialog', { name: en.plaintextWarningTitle })).toBeTruthy()
+})
+
+it('publishes the plaintext connection to the main-window badge and opens ApeMind settings from it', async () => {
+  const plaintext = createPlaintextStatus(async () => ({ ok: true as const, value: { activeId: null, connections: [] } }))
+  const openSettings = vi.fn()
+  renderBadge(plaintext, openSettings)
+  expect(screen.queryByText(en.plaintextBadge)).toBeNull()
+
+  renderLogin(plaintextHost(plaintextConnected), plaintext)
+  const badge = await waitFor(() => {
+    const element = document.querySelector<HTMLButtonElement>('[data-apemind-plaintext]')
+    expect(element).toBeTruthy()
+    return element!
+  })
+  expect(badge.textContent).toContain(en.plaintextBadge)
+  expect(badge.textContent).toContain('10.20.30.40:8000')
+  fireEvent.click(badge)
+  expect(openSettings).toHaveBeenCalledTimes(1)
+
+  // Switching to an HTTPS connection removes the badge.
+  act(() => { plaintext.publish({ plaintextServer: null }) })
+  expect(document.querySelector('[data-apemind-plaintext]')).toBeNull()
+})
+
+it('keeps the badge compact in the collapsed sidebar rail', () => {
+  const plaintext = createPlaintextStatus(async () => ({ ok: false as const }))
+  plaintext.publish({ plaintextServer: 'http://10.20.30.40:8000' })
+  renderBadge(plaintext, vi.fn(), false)
+  const badge = screen.getByRole('button', { name: new RegExp(en.plaintextBadge) })
+  expect(badge.className).toContain('apemind-plaintext-footer-rail')
+  expect(badge.textContent).toBe('⚠')
+})
+
+it('refreshes the badge from the Host and ignores reads superseded by a newer publish', async () => {
+  let resolveRead: (value: { ok: true; value: AccountState }) => void = () => undefined
+  const plaintext = createPlaintextStatus(() => new Promise(resolve => { resolveRead = resolve }))
+  const listener = vi.fn()
+  plaintext.subscribe(listener)
+  const stale = plaintext.refresh()
+  plaintext.publish({ plaintextServer: 'http://10.20.30.40:8000' })
+  resolveRead({ ok: true, value: { activeId: null, connections: [], plaintextServer: null } })
+  await stale
+  expect(plaintext.getSnapshot()).toBe('http://10.20.30.40:8000')
+  const fresh = plaintext.refresh()
+  resolveRead({ ok: true, value: { activeId: null, connections: [], plaintextServer: null } })
+  await fresh
+  expect(plaintext.getSnapshot()).toBeNull()
+  expect(listener).toHaveBeenCalledTimes(2)
 })
 
 it('never marks loopback HTTP connections as plaintext', async () => {

@@ -27,15 +27,18 @@ const option = name => args[args.indexOf(name)+1];
 const a = {id:'account-a',kind:'oauth',server:'https://example.invalid',user_id:'a',username:'A',verified_at:'2026-09-15T00:00:00Z',credential_storage:status.storage??'system'};
 const b = {...a,id:'account-b',user_id:'b',username:'B'};
 const key = {...a,id:'key-a',kind:'api-key'};
+const plain = {...a,id:'plain-a',server:'http://10.20.30.40:8000'};
+const loopback = {...a,id:'loopback-a',server:'http://127.0.0.1:8080'};
+const all = [a,b,key,plain,loopback];
 let data;
 if (args[0]==='auth' && args[1]==='status') {
   // One call reports the current account together with every account, so
   // there is no window in which the list and the status disagree.
   const current=status.current??a.id;
   const selected=args.includes('--account')?option('--account'):current;
-  const account=[a,b,key].find(item=>item.id===selected);
-  data={logged_in:Boolean(account)&&!status.error,account:account??null,credential_available:Boolean(account)&&!status.error,credential_error:status.error,current,accounts:[a,b,key]};
-} else if (args[0]==='auth' && args[1]==='switch') data={...[a,b,key].find(item=>item.id===args[2])};
+  const account=all.find(item=>item.id===selected);
+  data={logged_in:Boolean(account)&&!status.error,account:account??null,credential_available:Boolean(account)&&!status.error,credential_error:status.error,current,accounts:all};
+} else if (args[0]==='auth' && args[1]==='switch') data={...all.find(item=>item.id===args[2])};
 else if (args[0]==='auth' && args[1]==='logout') data={logged_in:false};
 else if (args[0]==='auth' && args[1]==='login') {
   console.log(JSON.stringify({type:'device_code',data:{user_code:'TEST-CODE',verification_uri_complete:status.deviceUri??'https://example.invalid/api/v2/oauth/device/verify?user_code=TEST-CODE'}}));
@@ -83,8 +86,26 @@ fs.appendFileSync(${JSON.stringify(openedFile)},JSON.stringify(process.argv.slic
   assert.equal(unknown.credentialStatus.error, 'credential_unavailable')
   assert.equal(unknown.credentialStatus.storage, null)
   assert.ok(!JSON.stringify(unknown).includes('private-'))
+  // Plaintext HTTP: the live connection's server is reported, and the one-time
+  // warning stays acknowledged for this Host session only.
+  await writeFile(statusFile, JSON.stringify({ current: 'plain-a' }))
+  const plaintext = await controller.state()
+  assert.equal(plaintext.plaintextServer, 'http://10.20.30.40:8000')
+  assert.equal(plaintext.plaintextWarningPending, true)
+  await controller.acknowledgePlaintextWarning('https://example.invalid')
+  await controller.acknowledgePlaintextWarning('http://10.20.30.40:8000')
+  assert.equal((await controller.state()).plaintextWarningPending, false)
+  await writeFile(statusFile, JSON.stringify({ current: 'plain-a', error: 'credential_unavailable' }))
+  assert.equal((await controller.state()).plaintextServer, null, 'an unavailable saved account is not a live plaintext connection')
+  await writeFile(statusFile, JSON.stringify({ current: 'loopback-a' }))
+  const loopback = await controller.state()
+  assert.equal(loopback.plaintextServer, null)
+  assert.equal(loopback.plaintextWarningPending, false)
   await writeFile(statusFile, '{}')
-  assert.equal((await controller.state()).oauth.id, 'account-a')
+  const https = await controller.state()
+  assert.equal(https.oauth.id, 'account-a')
+  assert.equal(https.plaintextServer, null)
+  assert.equal(https.plaintextWarningPending, false)
   const calls = (await readFile(callsFile, 'utf8')).trim().split('\n').map(line => JSON.parse(line))
   assert.ok(!calls.some(args => args[0] === 'connection'), 'the removed connection commands must not be called')
   assert.ok(!calls.some(args => args[0] === 'auth' && args[1] === 'switch'), 'Desktop must not expose account switching')
@@ -92,6 +113,9 @@ fs.appendFileSync(${JSON.stringify(openedFile)},JSON.stringify(process.argv.slic
   const logout = calls.find(args => args[0] === 'auth' && args[1] === 'logout')
   assert.equal(logout[logout.indexOf('--account') + 1], 'account-a')
   assert.equal(calls.filter(args => args[0] === '--version').length, 1)
+  // A new Host (the next app session) warns once again for the same server.
+  await writeFile(statusFile, JSON.stringify({ current: 'plain-a' }))
+  assert.equal((await new AuthorizationController(new Context()).state()).plaintextWarningPending, true)
   await writeFile(statusFile, JSON.stringify({ version: 'private-version-diagnostic' }))
   const invalidVersion = await new AuthorizationController(new Context()).state()
   assert.equal(invalidVersion.cliVersion, null)
@@ -129,6 +153,7 @@ fs.appendFileSync(${JSON.stringify(openedFile)},JSON.stringify(process.argv.slic
   await unsafeLogin
   assert.equal((await readFile(openedFile, 'utf8')).trim().split('\n').length, 2)
   console.log('PASS: compiled Host preserves account authentication, logout, CLI version, and credential recovery status without exposing diagnostics.')
+  console.log('PASS: plaintext HTTP connections are reported only while connected, and the risk warning is acknowledged once per Host session.')
   console.log('PASS: device-page reopening uses the current CLI login, reports opener failure, permits retry, and rejects finished logins and unsafe URLs.')
 } finally {
   if (previousBinary === undefined) delete process.env.APEMIND_CLI_BIN

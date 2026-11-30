@@ -13,6 +13,16 @@
 # 变更清单（与 docs/branding.md 一致，改这里必须同步改那边）：
 
 patches:
+  - file: patches/24-settings-open-section.patch
+    targets:
+      - target: packages/client/ui-settings/src/client/contract/slots.ts
+      - target: packages/client/ui-settings-general/src/client/index.ts
+    reason: >
+      明文 HTTP 连接要在主界面常驻提示（APEMIND-570/638）：侧栏底部的「明文连接」标识点击后需直达
+      「设置 › ApeMind」。上游设置壳只把 openSettings 交给自己的 launcher/notice 席位，没有对外的打开分区入口；
+      本补丁仅新增一个 cordis 事件 `settings/open-section`（类型声明在设置契约里），由设置壳调用既有的
+      openSection 动作，不改变任何上游已有行为。
+    upstream_logic_changed: false
   - file: patches/23-desktop-release-speed.patch
     targets:
       - target: apps/desktop/scripts/package-target.ts
@@ -282,6 +292,9 @@ add-files:
   - target: packages/client/ui-apemind-login/src/css.d.ts
   - target: packages/client/ui-apemind-login/src/index.ts
   - target: packages/client/ui-apemind-login/src/client/index.tsx
+  # 明文 HTTP 连接的主界面常驻标识：注册到侧栏底部 sidebar.footer.action，点击经 24 号补丁的
+  # settings/open-section 事件直达「设置 › ApeMind」。
+  - target: packages/client/ui-apemind-login/src/client/plaintext-status.tsx
   - target: packages/client/ui-apemind-login/src/client/brand-mark.ts
   - target: packages/client/ui-apemind-login/src/client/locales.ts
   - target: packages/client/ui-brand-official/src/client/locales.ts

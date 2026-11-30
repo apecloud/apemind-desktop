@@ -22,6 +22,12 @@ export interface AccountState {
    * warning visible for as long as this is set.
    */
   plaintextServer?: string | null
+  /**
+   * Whether the one-time plaintext risk warning is still due for
+   * `plaintextServer` in this app session. The Host remembers each
+   * acknowledged server in memory only, so a restart shows it once again.
+   */
+  plaintextWarningPending?: boolean
 }
 
 export interface CredentialStatus {
