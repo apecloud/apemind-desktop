@@ -89,14 +89,17 @@ jobs:
             os: macos-15
             target: package:mac:arm64
             artifact_glob: 'work/dsh-desktop/apps/desktop/.desktop-build/targets/**/artifacts/**/*'
+            runner_temp: /Users/runner/work/_temp
           - name: macOS Intel
             os: macos-15-intel
             target: package:mac:x64
             artifact_glob: 'work/dsh-desktop/apps/desktop/.desktop-build/targets/**/artifacts/**/*'
+            runner_temp: /Users/runner/work/_temp
           - name: Windows x64
             os: windows-latest
             target: package:win:x64
             artifact_glob: 'work/dsh-desktop/apps/desktop/.desktop-build/targets/**/artifacts/**/*'
+            runner_temp: D:\a\_temp
     runs-on: ${{ matrix.os }}
     env:
       DSH_DESKTOP_UNSIGNED: ${{ startsWith(matrix.os, 'macos-') && '0' || '1' }}
@@ -108,8 +111,10 @@ jobs:
       # on ubuntu-latest (verify-typecheck) before Publish GitHub Release.
       DSH_DESKTOP_BUILD_SCOPE: artifacts
       DSH_DESKTOP_PARALLEL_PREPARE: '1'
-      DSH_DESKTOP_PACKAGE_CACHE_DIR: ${{ runner.temp }}/dsh-package-cache
-      ELECTRON_BUILDER_CACHE: ${{ runner.temp }}/electron-builder-cache
+      # The runner context is unavailable in job-level env (workflow validation
+      # rejects it), so matrix entries pin the hosted-runner temp root instead.
+      DSH_DESKTOP_PACKAGE_CACHE_DIR: ${{ matrix.runner_temp }}/dsh-package-cache
+      ELECTRON_BUILDER_CACHE: ${{ matrix.runner_temp }}/electron-builder-cache
     steps:
       - uses: actions/checkout@v4
         with:
