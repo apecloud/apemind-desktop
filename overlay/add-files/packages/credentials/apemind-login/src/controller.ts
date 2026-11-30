@@ -39,6 +39,12 @@ export class AuthorizationController extends TypertRemoteService {
   private cliVersion: string | null = null
   private loginAbort: AbortController | undefined
   private loginProgress: LoginProgress | null = null
+  /**
+   * Plaintext servers whose one-time risk warning was acknowledged in this
+   * app session. Memory only on purpose: the warning must come back after a
+   * restart instead of being silenced for good.
+   */
+  private readonly plaintextAcknowledged = new Set<string>()
 
   constructor(ctx: Context) { super(ctx, 'authorizationController', { namespace: 'apemindAuth' }) }
 
@@ -119,7 +125,9 @@ export class AuthorizationController extends TypertRemoteService {
     const stored = status.account
     const credentialStatus = this.credentialStatus(status)
     const active = status.logged_in && credentialStatus?.available ? stored : null
-    const plaintextHost = plaintextRemoteHost(stored?.server)
+    // "Connected over plaintext" describes a live connection only: a saved
+    // account whose credentials are unavailable is not connected.
+    const plaintextServer = active && plaintextRemoteHost(active.server) ? active.server : null
     return {
       activeId: active?.kind === 'api-key' ? active.id : null,
       connections: stored?.kind === 'api-key' ? [this.view(stored)] : [],
@@ -129,7 +137,8 @@ export class AuthorizationController extends TypertRemoteService {
       credentialStatus,
       browserLoginPending: Boolean(this.loginAbort),
       loginProgress: this.loginProgress,
-      plaintextServer: plaintextHost ? stored!.server : null,
+      plaintextServer,
+      plaintextWarningPending: plaintextServer !== null && !this.plaintextAcknowledged.has(plaintextServer),
     }
   }
 
@@ -145,6 +154,11 @@ export class AuthorizationController extends TypertRemoteService {
       throw new RemoteError('gateway/bad-request', '服务地址不是可批准的明文 HTTP 主机。', {})
     }
     approvePlaintextHost(host)
+  }
+
+  /** Record that the user acknowledged the plaintext risk warning for this server in this session. */
+  @Remote async acknowledgePlaintextWarning(server: string): Promise<void> {
+    if (plaintextRemoteHost(server)) this.plaintextAcknowledged.add(server)
   }
 
   @Remote async plaintextApproved(server: string): Promise<boolean> {

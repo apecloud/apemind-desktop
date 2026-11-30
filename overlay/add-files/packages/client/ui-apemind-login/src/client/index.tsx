@@ -10,6 +10,7 @@ import type { AccountState, AccountView, LoginProgress, OAuthAccountView } from 
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import { zh, en, type LoginLocaleKey } from './locales.ts'
 import { APEMIND_MARK_DATA_URI } from './brand-mark.ts'
+import { createPlaintextStatus, PlaintextBadge, type PlaintextBadgeInjected, type PlaintextStatus } from './plaintext-status.tsx'
 import './style.css'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
@@ -49,16 +50,43 @@ function cliErrorCode(error: unknown): string | undefined {
 }
 
 export const inject = ['slots', 'locale', 'remote', 'remote.apemindAuth']
-export interface LoginSectionInjected { readonly login: ClientContext }
+export interface LoginSectionInjected {
+  readonly login: ClientContext
+  /** Shared with the sidebar badge, so sign-in and sign-out update it at once. */
+  readonly plaintext?: PlaintextStatus
+}
+export type { PlaintextBadgeInjected, PlaintextBadgeProps, PlaintextStatus } from './plaintext-status.tsx'
 export type LoginSectionProps = PropsRuntime<'settings.section'> & PropsLocale<'settings.apemind'> & InjectFace<LoginSectionInjected>
+
+const SECTION_ID = 'apemind-login'
+const PLAINTEXT_REFRESH_MS = 60_000
 
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'apemind-login: dictionaries')
   const t = ctx.locale.bind(NS)
+  const plaintext = createPlaintextStatus(() => ctx.remote.apemindAuth.state())
   ctx.slots.inject('settings.section', () => ctx.slots.register({
-    name: 'settings.section', id: 'apemind-login', order: 30,
-    label: () => t('brand'), locale: NS, inject: (): LoginSectionInjected => ({ login: ctx }),
+    name: 'settings.section', id: SECTION_ID, order: 30,
+    label: () => t('brand'), locale: NS, inject: (): LoginSectionInjected => ({ login: ctx, plaintext }),
   }, LoginSection))
+  // Persistent plaintext indicator in the main window: a sidebar-foot badge
+  // that stays visible outside Settings for as long as the live connection is
+  // plaintext HTTP. Sign-in changes made in Settings publish immediately; the
+  // focus and slow refreshes pick up changes made by the CLI elsewhere.
+  ctx.effect(() => {
+    void plaintext.refresh()
+    const refresh = (): void => { void plaintext.refresh() }
+    const timer = window.setInterval(() => { if (document.visibilityState !== 'hidden') refresh() }, PLAINTEXT_REFRESH_MS)
+    window.addEventListener('focus', refresh)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh) }
+  }, 'apemind-login: plaintext status')
+  ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
+    name: 'sidebar.footer.action', id: 'apemind-plaintext', locale: NS,
+    inject: (): PlaintextBadgeInjected => ({
+      plaintext,
+      openSettings: () => { ctx.emit('settings/open-section', SECTION_ID) },
+    }),
+  }, PlaintextBadge))
 }
 
 function Mark({ className = '' }: { className?: string }): ReactNode {
@@ -211,10 +239,14 @@ export function LoginSection(props: LoginSectionProps): ReactNode {
   const [loginConflict, setLoginConflict] = useState(false)
   // Plaintext HTTP: the approval prompt replaces the raw CLI error when the
   // server is not yet approved; the prominent warning shows once per server
-  // per session after a plaintext connection is visible.
+  // per app session. The Host remembers the acknowledgement, so leaving and
+  // reopening Settings does not bring it back; restarting the app does.
   const [plaintextApproval, setPlaintextApproval] = useState<{ server: string; retry: 'connect' | 'browser' | 'device' } | null>(null)
-  const [plaintextWarning, setPlaintextWarning] = useState<string | null>(null)
-  const plaintextWarned = useRef(new Set<string>())
+  const [plaintextDismissed, setPlaintextDismissed] = useState<string | null>(null)
+  const plaintextWarning = state.plaintextServer && state.plaintextWarningPending && plaintextDismissed !== state.plaintextServer
+    ? state.plaintextServer
+    : null
+  const publishPlaintext = props.plaintext?.publish
   const alive = useRef(false)
   const pending = useRef(false)
   const active = state.connections.find(item => item.id === state.activeId)
@@ -230,6 +262,7 @@ export function LoginSection(props: LoginSectionProps): ReactNode {
       if (cancelled) return
       if (result.ok) {
         setState(current => ({ ...current, ...result.value }))
+        publishPlaintext?.(result.value)
         setWaiting(result.value.browserLoginPending ?? false)
         setLoginProgress(result.value.loginProgress ?? null)
       } else setError(result.error.message)
@@ -239,13 +272,11 @@ export function LoginSection(props: LoginSectionProps): ReactNode {
     return () => { cancelled = true; alive.current = false }
   }, [remote])
 
-  useEffect(() => {
-    const server = state.plaintextServer
-    if (server && !plaintextWarned.current.has(server)) {
-      plaintextWarned.current.add(server)
-      setPlaintextWarning(server)
-    }
-  }, [state.plaintextServer])
+  function acknowledgePlaintextWarning(server: string): void {
+    setPlaintextDismissed(server)
+    setState(current => current.plaintextServer === server ? { ...current, plaintextWarningPending: false } : current)
+    void remote.acknowledgePlaintextWarning(server).catch(() => undefined)
+  }
 
   useEffect(() => {
     if (!waiting) return
@@ -269,6 +300,7 @@ export function LoginSection(props: LoginSectionProps): ReactNode {
         const latest = await remote.state().catch(() => undefined)
         if (latest?.ok) {
           setState(latest.value)
+          publishPlaintext?.(latest.value)
           setWaiting(latest.value.browserLoginPending ?? false)
           setLoginProgress(latest.value.loginProgress ?? null)
         }
@@ -308,7 +340,7 @@ export function LoginSection(props: LoginSectionProps): ReactNode {
     setApiKey(''); setShowKey(false)
     const result = await remote.connect(server, secret)
     if (!alive.current) return
-    if (result.ok) { setState(current => ({ ...current, ...result.value })); setMessage(t('keyConnected')) }
+    if (result.ok) { setState(current => ({ ...current, ...result.value })); publishPlaintext?.(result.value); setMessage(t('keyConnected')) }
     else if (!plaintextRejected(result, server, 'connect')) setError(result.error.message)
   }
 
@@ -402,7 +434,7 @@ export function LoginSection(props: LoginSectionProps): ReactNode {
       <h3><span aria-hidden="true">⚠</span> {t('plaintextWarningTitle')}</h3>
       <p><strong>{plaintextWarning}</strong></p>
       <p>{t('plaintextWarningBody')}</p>
-      <button type="button" className="apemind-primary apemind-main-action" onClick={() => { setPlaintextWarning(null) }}>{t('plaintextWarningConfirm')}</button>
+      <button type="button" className="apemind-primary apemind-main-action" onClick={() => { acknowledgePlaintextWarning(plaintextWarning) }}>{t('plaintextWarningConfirm')}</button>
     </div>}
     {plaintextApproval && <div className="apemind-plaintext-warning" role="alertdialog" aria-label={t('plaintextApprovalTitle')}>
       <h3><span aria-hidden="true">⚠</span> {t('plaintextApprovalTitle')}</h3>

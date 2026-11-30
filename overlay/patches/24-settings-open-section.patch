@@ -1,0 +1,36 @@
+diff --git a/packages/client/ui-settings-general/src/client/index.ts b/packages/client/ui-settings-general/src/client/index.ts
+index ee3bb86d..abd32ee5 100644
+--- a/packages/client/ui-settings-general/src/client/index.ts
++++ b/packages/client/ui-settings-general/src/client/index.ts
+@@ -246,7 +246,10 @@ export function apply(ctx: ClientContext): void {
+         },
+         inject: shellInjected,
+       }, SettingsRoot)
+-      return () => { disposeCommand(); disposeSlot() }
++      // ApeMind Desktop overlay: a plugin outside the shell (the sidebar
++      // plaintext-connection badge) opens Settings on its own section.
++      const disposeOpenSection = ctx.on('settings/open-section', (id: string) => { shellInstance.actions.openSection(id) })
++      return () => { disposeCommand(); disposeSlot(); disposeOpenSection() }
+     }))
+ 
+   ctx.slots.inject('settings.trigger', () =>
+diff --git a/packages/client/ui-settings/src/client/contract/slots.ts b/packages/client/ui-settings/src/client/contract/slots.ts
+index 7c2c5aed..bdf29af9 100644
+--- a/packages/client/ui-settings/src/client/contract/slots.ts
++++ b/packages/client/ui-settings/src/client/contract/slots.ts
+@@ -11,6 +11,15 @@
+ 
+ import type {} from '@deepseek-ai/dsh-client-ui-slots'
+ 
++declare module '@deepseek-ai/cordis' {
++  interface Events {
++    /** ApeMind Desktop overlay: open the settings panel on one registered section. @mode parallel
++     * @param id - `settings.section` entry id to select.
++     */
++    'settings/open-section'(id: string): void
++  }
++}
++
+ declare module '@deepseek-ai/dsh-client-ui-slots' {
+   interface SlotFactoryMap {
+     /**

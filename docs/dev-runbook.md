@@ -158,7 +158,9 @@ pnpm --filter @deepseek-ai/dsh-desktop run package:mac:arm64:dir
 
 - 未批准时，CLI 以 `invalid_server` 拒绝远程明文地址；设置页把它转成「允许明文连接？」的显式确认，批准后写入本机批准清单（`$APEMIND_CONFIG_DIR` 或 `~/.config/apemind/plaintext-http.json`），并在每次 CLI 调用注入 `APEMIND_INSECURE_HTTP_HOSTS`。
 - 本机 loopback（127.0.0.1/localhost）与 CLI 一致，不需要批准。
-- 批准后登录期间 CLI 的 stderr `warning: insecure-http ` 前缀行与 stream-json `warning` 事件由宿主按警告处理，不影响退出码判断；设置页对明文连接常驻「明文连接」标识，首次连接展示一次醒目风险提醒。
+- 批准后登录期间 CLI 的 stderr `warning: insecure-http ` 前缀行与 stream-json `warning` 事件由宿主按警告处理，不影响退出码判断。
+- 连接期间（已登录且当前服务是远程明文 HTTP）：主界面侧栏底部「设置」上方常驻「⚠ 明文连接 · 主机」小标识，点击直达「设置 › ApeMind」；设置页同时显示警示条和连接卡片上的「明文连接」badge。退出或改连 HTTPS / loopback 后标识消失。
+- 醒目风险提醒每个服务地址、每个应用会话只弹一次：点「我已了解风险」后由 Host 进程在内存中记下该地址，关闭再打开设置或重载窗口都不再弹；重启应用（新会话）会再弹一次。不做永久静默。
 - 该批准清单只影响 Desktop 对 CLI 的调用；Agent 直接使用 CLI 时遵循 CLI 自己的环境变量合同。
 
 打包入口在构建插件前下载对应平台的 CLI，校验缓存与下载内容，并把二进制和发布清单写入安装包的 `apemind/bin` 与 `apemind/release.json`。缺失、平台不匹配或摘要不符会使打包失败。`APEMIND_CLI_BINARY` 可指定已有的制品文件，但仍必须匹配版本锁；开发运行使用的 `APEMIND_CLI_BIN` 不作为打包输入。

@@ -96,6 +96,16 @@
 .apemind-plaintext-warning p { line-height: 1.6; overflow-wrap: anywhere; }
 .apemind-plaintext-warning .apemind-main-action { width: fit-content; }
 .apemind-plaintext-actions { display: grid; gap: 10px; justify-items: start; }
+
+/* Main-window plaintext badge in the sidebar foot: one quiet row above
+   Settings, amber like the settings indicator, never a banner over content. */
+.apemind-plaintext-footer { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; height: 30px; margin: 0 0 4px; padding: 0 10px; box-sizing: border-box; color: #8a5b00; background: color-mix(in srgb, #e6a23c 12%, transparent); border: 1px solid color-mix(in srgb, #e6a23c 35%, transparent); border-radius: 8px; font: inherit; font-size: .78rem; line-height: 1; text-align: start; cursor: pointer; }
+.apemind-plaintext-footer:hover { background: color-mix(in srgb, #e6a23c 20%, transparent); }
+.apemind-plaintext-footer:focus-visible { outline: 2px solid color-mix(in srgb, #e6a23c 70%, transparent); outline-offset: 1px; }
+.apemind-plaintext-footer-label { flex: none; font-weight: 600; white-space: nowrap; }
+.apemind-plaintext-footer-host { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
+.apemind-plaintext-footer-rail { width: 36px; height: 30px; padding: 0; justify-content: center; }
+body[data-ds-dark-theme] .apemind-plaintext-footer { color: #f0b85a; }
 .apemind-connected-body { display: grid; justify-items: start; gap: 16px; padding: 22px 0; border-bottom: 1px solid var(--apemind-border); }
 .apemind-connected-body > p { color: var(--apemind-muted); font-size: .9rem; }
 .apemind-connected-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding-top: 18px; }
