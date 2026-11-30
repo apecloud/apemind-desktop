@@ -87,6 +87,15 @@
 .apemind-connected-mark { width: 42px; height: 42px; }
 .apemind-connected-status { margin-left: auto; padding: 5px 9px; color: var(--apemind-accent); background: var(--apemind-accent-soft); border-radius: 999px; font-size: .78rem; white-space: nowrap; }
 .apemind-connected-status span { font-size: .7rem; }
+
+/* Plaintext HTTP: the warning colors must stand apart from errors and success. */
+.apemind-plaintext-status { margin-left: auto; padding: 5px 9px; color: #8a5b00; background: color-mix(in srgb, #e6a23c 18%, transparent); border: 1px solid color-mix(in srgb, #e6a23c 45%, transparent); border-radius: 999px; font-size: .78rem; white-space: nowrap; }
+.apemind-plaintext-strip { display: flex; align-items: center; gap: 8px; padding: 9px 12px; color: #8a5b00; background: color-mix(in srgb, #e6a23c 12%, transparent); border: 1px solid color-mix(in srgb, #e6a23c 35%, transparent); border-radius: 10px; font-size: .84rem; overflow-wrap: anywhere; }
+.apemind-plaintext-warning { display: grid; gap: 12px; padding: 22px 24px; color: inherit; background: color-mix(in srgb, #e6a23c 10%, Canvas); border: 1px solid color-mix(in srgb, #e6a23c 55%, transparent); border-radius: 16px; text-align: start; }
+.apemind-plaintext-warning h3 { color: #8a5b00; }
+.apemind-plaintext-warning p { line-height: 1.6; overflow-wrap: anywhere; }
+.apemind-plaintext-warning .apemind-main-action { width: fit-content; }
+.apemind-plaintext-actions { display: grid; gap: 10px; justify-items: start; }
 .apemind-connected-body { display: grid; justify-items: start; gap: 16px; padding: 22px 0; border-bottom: 1px solid var(--apemind-border); }
 .apemind-connected-body > p { color: var(--apemind-muted); font-size: .9rem; }
 .apemind-connected-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding-top: 18px; }

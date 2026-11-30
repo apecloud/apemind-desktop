@@ -18,7 +18,26 @@ export interface RunOptions {
   input?: string
   signal?: AbortSignal
   onEvent?: (event: CliEvent) => void
+  onWarning?: (warning: CliWarning) => void
   timeoutMs?: number
+  env?: Record<string, string>
+}
+
+/** A warning the CLI reports without failing the command (exit code untouched). */
+export interface CliWarning {
+  code: string
+  server?: string
+}
+
+// Plaintext-HTTP opt-in warnings the CLI writes as one prefixed stderr line
+// (and, in stream-json mode, as a `warning` event). Never an error; never
+// changes the exit code.
+const INSECURE_HTTP_PREFIX = 'warning: insecure-http '
+
+export function insecureHttpServer(line: string): string | undefined {
+  if (!line.startsWith(INSECURE_HTTP_PREFIX)) return undefined
+  const host = line.slice(INSECURE_HTTP_PREFIX.length).split(' — ', 1)[0]?.trim()
+  return host || undefined
 }
 
 /** Executes the same CLI used by the Agent; this layer owns no credentials. */
@@ -42,9 +61,11 @@ export class CliProcess {
         shell: false,
         windowsHide: true,
         stdio: ['pipe', 'pipe', 'pipe'],
+        env: options.env ? { ...process.env, ...options.env } : process.env,
       })
       let output = ''
       let diagnostics = ''
+      let warningSeen = false
       let total = 0
       let result: CliEvent | undefined
       let failure: CliError | undefined
@@ -64,6 +85,14 @@ export class CliProcess {
         if (killTimer) clearTimeout(killTimer)
         options.signal?.removeEventListener('abort', abort)
       }
+      const warning = (value: unknown): void => {
+        if (!value || typeof value !== 'object') return
+        const data = value as { code?: unknown; server?: unknown }
+        if (typeof data.code !== 'string') return
+        const warned: CliWarning = { code: data.code }
+        if (typeof data.server === 'string') warned.server = data.server
+        options.onWarning?.(warned)
+      }
       const line = (value: string): void => {
         if (!value.trim()) return
         try {
@@ -72,6 +101,9 @@ export class CliProcess {
           if (event.type === 'result') {
             if (result) throw new Error('duplicate result')
             result = event
+          } else if (event.type === 'warning') {
+            warning(event.data)
+            options.onEvent?.(event)
           } else options.onEvent?.(event)
         } catch {
           stop(new CliError('invalid_response', 'ApeMind 客户端返回了无法识别的结果。'))
@@ -93,8 +125,21 @@ export class CliProcess {
         }
       })
       child.stderr.on('data', (data: string) => {
-        if (diagnostics.length + data.length > 64_000) { stop(new CliError('output_limit', 'ApeMind 客户端诊断输出过多。')); return }
-        diagnostics += data
+        // Prefixed warning lines are not errors: strip them from the error
+        // diagnostics and surface them through the warning channel instead.
+        const lines = data.split('\n')
+        for (const current of lines) {
+          const warned = insecureHttpServer(current.trimEnd())
+          if (warned) {
+            if (!warningSeen) {
+              warningSeen = true
+              options.onWarning?.({ code: 'insecure_http', server: warned })
+            }
+            continue
+          }
+          if (diagnostics.length + current.length + 1 > 64_000) { stop(new CliError('output_limit', 'ApeMind 客户端诊断输出过多。')); return }
+          diagnostics += current + '\n'
+        }
       })
       child.stdin.on('error', () => { /* A failed child can close stdin before consuming input. */ })
       child.on('error', () => {

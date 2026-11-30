@@ -152,6 +152,15 @@ pnpm --filter @deepseek-ai/dsh-desktop run package:mac:arm64:dir
 
 `overlay/apps/desktop/resources/apemind-cli.lock.json` 固定 CLI 版本、源码提交与各平台制品的下载地址和 SHA-256。升级 CLI 时，使用已发布制品的真实元数据更新该文件，然后重新同步 overlay 与打包。
 
+## 明文 HTTP 私有部署
+
+自内置 CLI v0.7.59 起，Desktop 支持连接明文 HTTP 的私有部署（例如 `http://<局域网IP>`），遵循 CLI 的 opt-in 合同：
+
+- 未批准时，CLI 以 `invalid_server` 拒绝远程明文地址；设置页把它转成「允许明文连接？」的显式确认，批准后写入本机批准清单（`$APEMIND_CONFIG_DIR` 或 `~/.config/apemind/plaintext-http.json`），并在每次 CLI 调用注入 `APEMIND_INSECURE_HTTP_HOSTS`。
+- 本机 loopback（127.0.0.1/localhost）与 CLI 一致，不需要批准。
+- 批准后登录期间 CLI 的 stderr `warning: insecure-http ` 前缀行与 stream-json `warning` 事件由宿主按警告处理，不影响退出码判断；设置页对明文连接常驻「明文连接」标识，首次连接展示一次醒目风险提醒。
+- 该批准清单只影响 Desktop 对 CLI 的调用；Agent 直接使用 CLI 时遵循 CLI 自己的环境变量合同。
+
 打包入口在构建插件前下载对应平台的 CLI，校验缓存与下载内容，并把二进制和发布清单写入安装包的 `apemind/bin` 与 `apemind/release.json`。缺失、平台不匹配或摘要不符会使打包失败。`APEMIND_CLI_BINARY` 可指定已有的制品文件，但仍必须匹配版本锁；开发运行使用的 `APEMIND_CLI_BIN` 不作为打包输入。
 
 启动安装包后，设置页与 Agent 的 `PATH` 都使用包内 CLI。验收时核对包内 `apemind --version` 与 `apemind/release.json`，再从真实 Agent 会话执行命令。

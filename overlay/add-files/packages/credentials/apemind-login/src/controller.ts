@@ -3,6 +3,9 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { CliError, CliProcess } from './cli-process.ts'
+import {
+  approvePlaintextHost, plaintextCliEnv, plaintextHostApproved, plaintextRemoteHost, validPlaintextHost,
+} from './plaintext.ts'
 import type {
   AccountState, AccountView, CredentialStatus, LoginProgress, OAuthAccountView,
 } from './types.ts'
@@ -40,7 +43,11 @@ export class AuthorizationController extends TypertRemoteService {
   constructor(ctx: Context) { super(ctx, 'authorizationController', { namespace: 'apemindAuth' }) }
 
   private async run<T>(args: string[], options: Parameters<CliProcess['run']>[1] = {}): Promise<T> {
-    try { return await this.cli.run<T>(args, options) } catch (error) {
+    // Every CLI process receives the Desktop-approved plaintext hosts. The
+    // CLI still enforces its own whitelist; an unapproved remote http server
+    // fails with invalid_server and its approval hint, which the settings UI
+    // turns into the explicit opt-in flow.
+    try { return await this.cli.run<T>(args, { env: plaintextCliEnv(), ...options }) } catch (error) {
       if (error instanceof CliError) {
         const code = error.code === 'cancelled' ? 'gateway/cancelled' : 'gateway/bad-request'
         throw new RemoteError(code, error.message, { cliCode: error.code, exitCode: error.exitCode })
@@ -112,6 +119,7 @@ export class AuthorizationController extends TypertRemoteService {
     const stored = status.account
     const credentialStatus = this.credentialStatus(status)
     const active = status.logged_in && credentialStatus?.available ? stored : null
+    const plaintextHost = plaintextRemoteHost(stored?.server)
     return {
       activeId: active?.kind === 'api-key' ? active.id : null,
       connections: stored?.kind === 'api-key' ? [this.view(stored)] : [],
@@ -121,7 +129,27 @@ export class AuthorizationController extends TypertRemoteService {
       credentialStatus,
       browserLoginPending: Boolean(this.loginAbort),
       loginProgress: this.loginProgress,
+      plaintextServer: plaintextHost ? stored!.server : null,
     }
+  }
+
+  /**
+   * Explicit user opt-in for one plaintext HTTP host. The Desktop writes its
+   * own non-sensitive approval list and passes it to the bundled CLI as
+   * APEMIND_INSECURE_HTTP_HOSTS on every invocation — plaintext stays an
+   * explicit, revocable-by-file choice, never a silent default.
+   */
+  @Remote async approvePlaintextServer(server: string): Promise<void> {
+    const host = plaintextRemoteHost(server)
+    if (!host || !validPlaintextHost(host)) {
+      throw new RemoteError('gateway/bad-request', '服务地址不是可批准的明文 HTTP 主机。', {})
+    }
+    approvePlaintextHost(host)
+  }
+
+  @Remote async plaintextApproved(server: string): Promise<boolean> {
+    const host = plaintextRemoteHost(server)
+    return host !== null && plaintextHostApproved(host)
   }
 
   @Remote

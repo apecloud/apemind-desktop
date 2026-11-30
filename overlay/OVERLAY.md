@@ -271,6 +271,9 @@ add-files:
   # Desktop 启动与 Agent 相同的 apemind CLI；不在插件内复制认证或业务 API。
   # 设置页只提供登录状态、凭据恢复、退出/重连和 ApeMind Web 快捷入口，
   # 不复制知识库、模型或 workspace 浏览能力；Host 也不注册模型桥接。
+  # 明文 HTTP 批准清单与 CLI 白名单传递：Desktop 自己的明文 opt-in 存储（非敏感），
+  # 随每次 CLI 调用注入 APEMIND_INSECURE_HTTP_HOSTS；不回改 CLI 配置。
+  - target: packages/credentials/apemind-login/src/plaintext.ts
   - target: packages/credentials/apemind-login/src/types.ts
   # ApeMind 设置分区，通过 remote.apemindAuth 操作 Host。
   - target: packages/client/ui-apemind-login/package.json
@@ -290,7 +293,7 @@ resources:
   - source: apps/desktop/resources/apemind-cli.lock.json
     target: apps/desktop/resources/apemind-cli.lock.json
     kind: release-lock
-    note: 内置 CLI v0.7.58（c7e35434cd52d888e1338b996be1f7ef95bc0a79）；三个平台的 SHA-256 与公开发布产物实测一致。
+    note: 内置 CLI v0.7.59（a2a6eb0fbc47376f70513d3b79415408a09f8ab9）；三个平台的 SHA-256 与公开发布产物实测一致。此版本起 CLI 支持私有部署明文 HTTP 白名单 opt-in（APEMIND-570），Desktop 侧批准清单位于 packages/credentials/apemind-login/src/plaintext.ts。
     upstream_logic_changed: false
 
   - source: apps/desktop/resources/README.md
