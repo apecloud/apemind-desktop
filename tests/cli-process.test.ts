@@ -44,3 +44,32 @@ test('cancellation terminates the CLI instead of leaving a login owner alive', a
     await assert.rejects(pending, (error: unknown) => error instanceof CliError && error.code === 'cancelled')
   })
 })
+
+test('insecure-http stderr warnings surface on the warning channel and never become errors', async () => {
+  await withCli(`process.stderr.write('warning: insecure-http 10.20.30.40:8000 — 明文传输，凭据可被同网段嗅探\\n');
+    process.stdout.write(JSON.stringify({type:'result',data:{ok:true}})+'\\n');`, async cli => {
+    const warnings: { code: string; server?: string }[] = []
+    const result = await cli.run<{ ok: boolean }>(['auth', 'login'], { onWarning: warning => warnings.push(warning) })
+    assert.equal(result.ok, true)
+    assert.deepEqual(warnings, [{ code: 'insecure_http', server: '10.20.30.40:8000' }])
+  })
+})
+
+test('stream-json warning events reach the warning channel once and keep the result intact', async () => {
+  await withCli(`process.stdout.write(JSON.stringify({type:'warning',data:{code:'insecure_http',server:'http://10.20.30.40:8000'}})+'\\n');
+    process.stdout.write(JSON.stringify({type:'result',data:{logged_in:true}})+'\\n');`, async cli => {
+    const warnings: { code: string; server?: string }[] = []
+    const result = await cli.run<{ logged_in: boolean }>(['auth', 'status'], { onWarning: warning => warnings.push(warning) })
+    assert.equal(result.logged_in, true)
+    assert.deepEqual(warnings, [{ code: 'insecure_http', server: 'http://10.20.30.40:8000' }])
+  })
+})
+
+test('a warning with a trailing structured failure does not corrupt the error envelope', async () => {
+  await withCli(`process.stderr.write('warning: insecure-http host — 明文传输\\n'+JSON.stringify({type:'error',error:{code:'network_unavailable',message:'网络不可用'},exit_code:8})+'\\n');process.exit(8)`, async cli => {
+    const warnings: { code: string }[] = []
+    await assert.rejects(cli.run(['auth', 'connect'], { onWarning: warning => warnings.push(warning) }),
+      (error: unknown) => error instanceof CliError && error.code === 'network_unavailable' && error.message === '网络不可用')
+    assert.equal(warnings.length, 1)
+  })
+})

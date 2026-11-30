@@ -28,6 +28,17 @@ function webUrl(value: string | undefined): string {
   return 'https://apemind.ai'
 }
 
+/** Plaintext HTTP remote, mirroring the CLI contract: loopback is exempt. */
+export function plaintextRemoteHost(server: string | undefined | null): string | null {
+  if (!server) return null
+  let url: URL
+  try { url = new URL(server) } catch { return null }
+  if (url.protocol !== 'http:') return null
+  const host = url.hostname.replace(/\.$/, '').toLowerCase()
+  if (!host || host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]') return null
+  return host
+}
+
 /** The Host keeps the CLI error code in Remote details for localized recovery. */
 function cliErrorCode(error: unknown): string | undefined {
   if (!error || typeof error !== 'object') return undefined
@@ -166,11 +177,14 @@ function ConnectedPanel({ t, account, disabled, webHref, onSignOut }: {
   webHref: string
   onSignOut: () => void
 }): ReactNode {
+  const plaintext = Boolean(plaintextRemoteHost(account.origin))
   return <section className="apemind-connected-panel">
     <div className="apemind-connected-heading">
       <Mark className="apemind-connected-mark" />
       <div><h3>{t('connected')}</h3><p>{account.username}</p><p>{account.origin}</p></div>
-      <span className="apemind-connected-status"><span aria-hidden="true">●</span> {t('connectedStatus')}</span>
+      {plaintext
+        ? <span className="apemind-plaintext-status" title={t('plaintextIndicator')}><span aria-hidden="true">⚠</span> {t('plaintextBadge')}</span>
+        : <span className="apemind-connected-status"><span aria-hidden="true">●</span> {t('connectedStatus')}</span>}
     </div>
     <div className="apemind-connected-body">
       <p>{t('connectedDescription')}</p>
@@ -195,6 +209,12 @@ export function LoginSection(props: LoginSectionProps): ReactNode {
   const [waiting, setWaiting] = useState(false)
   const [loginProgress, setLoginProgress] = useState<LoginProgress | null>(null)
   const [loginConflict, setLoginConflict] = useState(false)
+  // Plaintext HTTP: the approval prompt replaces the raw CLI error when the
+  // server is not yet approved; the prominent warning shows once per server
+  // per session after a plaintext connection is visible.
+  const [plaintextApproval, setPlaintextApproval] = useState<{ server: string; retry: 'connect' | 'browser' | 'device' } | null>(null)
+  const [plaintextWarning, setPlaintextWarning] = useState<string | null>(null)
+  const plaintextWarned = useRef(new Set<string>())
   const alive = useRef(false)
   const pending = useRef(false)
   const active = state.connections.find(item => item.id === state.activeId)
@@ -218,6 +238,14 @@ export function LoginSection(props: LoginSectionProps): ReactNode {
     })
     return () => { cancelled = true; alive.current = false }
   }, [remote])
+
+  useEffect(() => {
+    const server = state.plaintextServer
+    if (server && !plaintextWarned.current.has(server)) {
+      plaintextWarned.current.add(server)
+      setPlaintextWarning(server)
+    }
+  }, [state.plaintextServer])
 
   useEffect(() => {
     if (!waiting) return
@@ -250,13 +278,38 @@ export function LoginSection(props: LoginSectionProps): ReactNode {
     }
   }
 
+  function plaintextRejected(result: { ok: false; error: { message: string; details?: unknown } }, server: string, retry: 'connect' | 'browser' | 'device'): boolean {
+    // The CLI refuses unapproved plaintext servers with invalid_server. Turn
+    // that failure into the explicit opt-in prompt instead of a dead-end error.
+    if (cliErrorCode(result.error) !== 'invalid_server') return false
+    if (!plaintextRemoteHost(server)) return false
+    setError('')
+    setPlaintextApproval({ server, retry })
+    return true
+  }
+
+  async function approvePlaintext(): Promise<void> {
+    const approval = plaintextApproval
+    if (!approval) return
+    const result = await remote.approvePlaintextServer(approval.server)
+    if (!alive.current) return
+    if (!result.ok) { setError(result.error.message); return }
+    setPlaintextApproval(null)
+    // API keys are never kept in memory across the rejection: the user must
+    // paste it again, while browser and device sign-in can retry directly.
+    if (approval.retry === 'browser') await browserLogin()
+    else if (approval.retry === 'device') await deviceLogin()
+    else setMessage(t('plaintextApprovalRetryKey'))
+  }
+
   async function connect(): Promise<void> {
     const secret = apiKey
+    const server = origin
     setApiKey(''); setShowKey(false)
-    const result = await remote.connect(origin, secret)
+    const result = await remote.connect(server, secret)
     if (!alive.current) return
     if (result.ok) { setState(current => ({ ...current, ...result.value })); setMessage(t('keyConnected')) }
-    else setError(result.error.message)
+    else if (!plaintextRejected(result, server, 'connect')) setError(result.error.message)
   }
 
   async function browserLogin(server = origin, connectionId?: string): Promise<void> {
@@ -269,6 +322,7 @@ export function LoginSection(props: LoginSectionProps): ReactNode {
     if (!alive.current) return
     if (result.ok) { setState(current => ({ ...current, oauth: result.value })); setLoginProgress(null); setMessage(t('loggedIn')) }
     else if (result.error.code === 'gateway/cancelled') { setError(''); setMessage(t('cancelled')) }
+    else if (plaintextRejected(result, server, 'browser')) { /* approval prompt replaces the error */ }
     else if (connectionId && cliErrorCode(result.error) === 'identity_changed') {
       setError(''); setLoginConflict(true)
     } else setError(result.error.message)
@@ -282,7 +336,7 @@ export function LoginSection(props: LoginSectionProps): ReactNode {
     if (!alive.current) return
     if (result.ok) { setState(current => ({ ...current, oauth: result.value })); setLoginProgress(null); setMessage(t('loggedIn')) }
     else if (result.error.code === 'gateway/cancelled') { setError(''); setMessage(t('cancelled')) }
-    else setError(result.error.message)
+    else if (!plaintextRejected(result, origin, 'device')) setError(result.error.message)
   }
 
   async function oauthLogout(connectionId = oauth?.id): Promise<void> {
@@ -341,6 +395,26 @@ export function LoginSection(props: LoginSectionProps): ReactNode {
     <header className="apemind-header">
       <div className="apemind-heading-row"><Mark className="apemind-heading-mark" /><div><h2>{t('brand')}</h2><p className="apemind-muted">{t('subtitle')}</p></div></div>
     </header>
+    {state.plaintextServer && !plaintextApproval && <div className="apemind-plaintext-strip" role="note">
+      <span aria-hidden="true">⚠</span> {t('plaintextBadge')} · {state.plaintextServer} — {t('plaintextIndicator')}
+    </div>}
+    {plaintextWarning && <div className="apemind-plaintext-warning" role="alertdialog" aria-label={t('plaintextWarningTitle')}>
+      <h3><span aria-hidden="true">⚠</span> {t('plaintextWarningTitle')}</h3>
+      <p><strong>{plaintextWarning}</strong></p>
+      <p>{t('plaintextWarningBody')}</p>
+      <button type="button" className="apemind-primary apemind-main-action" onClick={() => { setPlaintextWarning(null) }}>{t('plaintextWarningConfirm')}</button>
+    </div>}
+    {plaintextApproval && <div className="apemind-plaintext-warning" role="alertdialog" aria-label={t('plaintextApprovalTitle')}>
+      <h3><span aria-hidden="true">⚠</span> {t('plaintextApprovalTitle')}</h3>
+      <p><strong>{plaintextApproval.server}</strong></p>
+      <p>{t('plaintextApprovalBody')}</p>
+      <div className="apemind-plaintext-actions">
+        <button type="button" className="apemind-primary apemind-main-action" disabled={disabled}
+          onClick={() => { void run(approvePlaintext) }}>{t('plaintextApprove')}</button>
+        <button type="button" className="apemind-secondary" disabled={disabled}
+          onClick={() => { setPlaintextApproval(null) }}>{t('plaintextApproveCancel')}</button>
+      </div>
+    </div>}
     {error && <div className="apemind-error" role="alert">{error}</div>}
     {!error && !waiting && (message || busy) && <div className="apemind-message" role="status" aria-live="polite">{busy ? t('busy') : message}</div>}
     <details className="apemind-service-address">

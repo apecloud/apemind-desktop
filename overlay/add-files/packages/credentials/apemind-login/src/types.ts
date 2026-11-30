@@ -16,6 +16,12 @@ export interface AccountState {
   credentialStatus?: CredentialStatus | null
   browserLoginPending?: boolean
   loginProgress?: LoginProgress | null
+  /**
+   * The saved connection's plaintext HTTP server address, or null when the
+   * connection uses HTTPS (or loopback). The settings UI keeps the plaintext
+   * warning visible for as long as this is set.
+   */
+  plaintextServer?: string | null
 }
 
 export interface CredentialStatus {

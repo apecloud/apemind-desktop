@@ -53,6 +53,16 @@ export const zh = {
   credentialStorage: '登录信息保存于',
   systemStorage: '系统安全存储',
   encryptedFileStorage: '加密文件（备用存储）',
+  plaintextBadge: '明文连接',
+  plaintextIndicator: '当前以明文 HTTP 连接，链路不加密',
+  plaintextWarningTitle: '明文 HTTP 连接提醒',
+  plaintextWarningBody: '此连接使用未加密的明文 HTTP。登录凭据、访问令牌和传输数据可被同网段窃听或篡改，仅应在受控内网中使用，并尽快改用 HTTPS。',
+  plaintextWarningConfirm: '我已了解风险',
+  plaintextApprovalTitle: '允许连接明文 HTTP 服务？',
+  plaintextApprovalBody: '该地址是未加密的明文 HTTP。连接后，登录凭据与数据在链路上不加密，可能被同网段窃听或篡改。仅在确认是受控内网环境时允许。',
+  plaintextApprove: '允许明文连接',
+  plaintextApproveCancel: '取消',
+  plaintextApprovalRetryKey: '已允许该明文服务，请重新输入 API Key 登录。',
 } as const
 
 export type LoginLocaleKey = keyof typeof zh
@@ -111,4 +121,14 @@ export const en = {
   credentialStorage: 'Sign-in storage',
   systemStorage: 'System secure storage',
   encryptedFileStorage: 'Encrypted file (fallback storage)',
+  plaintextBadge: 'Plaintext connection',
+  plaintextIndicator: 'Connected over plaintext HTTP — traffic is not encrypted',
+  plaintextWarningTitle: 'Plaintext HTTP connection',
+  plaintextWarningBody: 'This connection uses unencrypted plaintext HTTP. Sign-in credentials, access tokens, and data in transit can be intercepted or tampered with on the same network. Use only in a controlled private network, and switch to HTTPS as soon as possible.',
+  plaintextWarningConfirm: 'I understand the risk',
+  plaintextApprovalTitle: 'Allow plaintext HTTP connection?',
+  plaintextApprovalBody: 'This address is unencrypted plaintext HTTP. After connecting, sign-in credentials and data are not encrypted on the wire and can be intercepted or tampered with on the same network. Allow this only in a controlled private network.',
+  plaintextApprove: 'Allow plaintext connection',
+  plaintextApproveCancel: 'Cancel',
+  plaintextApprovalRetryKey: 'Plaintext server approved. Enter your API key again to sign in.',
 } satisfies Record<LoginLocaleKey, string>
