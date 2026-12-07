@@ -1,9 +1,8 @@
 diff --git a/packages/client/ui-brand-official/src/client/Brand.tsx b/packages/client/ui-brand-official/src/client/Brand.tsx
-index 42c7794a7e..5b80043bab 100644
---- a/packages/client/ui-brand-official/src/client/Brand.tsx
-+++ b/packages/client/ui-brand-official/src/client/Brand.tsx
+--- a/packages/client/ui-brand-official/src/client/Brand.tsx	2026-12-08 01:09:10.172358700 +0800
++++ b/packages/client/ui-brand-official/src/client/Brand.tsx	2026-12-08 01:09:10.193356608 +0800
 @@ -1,5 +1,9 @@
--import { FishLogo } from '@deepseek-ai/dsh-client-ui-primitives'
+-import { FishLogo } from '@deepseek-ai/dsh-client-ui-primitives/client'
  import type { SidebarBrandMarkOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar/client'
 +import { brandName } from './locales.ts'
 +
@@ -13,7 +12,7 @@ index 42c7794a7e..5b80043bab 100644
  
  /**
   * Render the official mark with the presentation requested by its host surface.
-@@ -7,7 +11,11 @@ import type { SidebarBrandMarkOwnerProps } from '@deepseek-ai/dsh-client-ui-side
+@@ -7,7 +11,11 @@
   * @returns the official whale mark.
   */
  export function OfficialBrandMark({ size }: SidebarBrandMarkOwnerProps) {
@@ -27,22 +26,21 @@ index 42c7794a7e..5b80043bab 100644
  
  /**
 diff --git a/packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx b/packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx
-index 9adcf1e0ac..a6a3ac7d1e 100644
---- a/packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx
-+++ b/packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx
+--- a/packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx	2026-12-08 01:09:10.248082521 +0800
++++ b/packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx	2026-12-08 01:09:10.265918073 +0800
 @@ -1,10 +1,9 @@
  // The composer remains in ConversationRoot so switching out of the blank-draft
  // phase does not remount its textarea.
  
 -import { useState } from 'react'
- import type { ReactNode, RefObject } from 'react'
+ import type { ReactNode, Ref } from 'react'
  import {
 -  FISH_LOGO_PATH, FISH_LOGO_VIEWBOX, IconChevronDownOutlineRegular, IconFolderCloseRegular, IconFolderOpenRegular,
 +  IconChevronDownOutlineRegular, IconFolderCloseRegular, IconFolderOpenRegular,
- } from '@deepseek-ai/dsh-client-ui-primitives'
+ } from '@deepseek-ai/dsh-client-ui-primitives/client'
  import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
  import type { ConversationContentProps } from '../contract/slots.ts'
-@@ -73,58 +72,9 @@ export interface HeroShellProps {
+@@ -73,58 +72,9 @@
    children?: ReactNode
  }
  
@@ -104,7 +102,7 @@ index 9adcf1e0ac..a6a3ac7d1e 100644
  
  /**
   * Render the hero chrome (headline only; no composer, no workspace row).
-@@ -132,24 +82,14 @@ function HeroFish({ hovering }: { hovering: boolean }) {
+@@ -132,24 +82,14 @@
   * @returns the centered hero element tree.
   */
  export function HeroShell({ t, renderSlot, headline, children }: HeroShellProps) {
@@ -125,7 +123,7 @@ index 9adcf1e0ac..a6a3ac7d1e 100644
 -            onPointerLeave={() => { setHovering(false) }}
 -          >
 +          <span className={css.fishHitbox}>
-             {renderSlot('conversation.hero.brand.mark', { size: 34, className: css.fish }, {
+             {renderSlot('conversation.hero.brand.mark', { size: 34 }, {
 -              fallback: <HeroFish hovering={hovering} />,
 +              fallback: <svg className={css.fish} width={34} height={34} viewBox="0 0 1264 1264" aria-hidden="true"><image href={APEMIND_MARK_DATA_URI} x="0" y="0" width="1264" height="1264" preserveAspectRatio="xMidYMid meet" /></svg>,
              })}
