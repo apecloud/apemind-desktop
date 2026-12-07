@@ -1,8 +1,7 @@
 diff --git a/packages/bundle/base/cordis.patch.yml b/packages/bundle/base/cordis.patch.yml
-index f455fe70..bb414a1b 100644
---- a/packages/bundle/base/cordis.patch.yml
-+++ b/packages/bundle/base/cordis.patch.yml
-@@ -125,6 +125,10 @@
+--- a/packages/bundle/base/cordis.patch.yml	2026-12-08 01:09:30.472355926 +0800
++++ b/packages/bundle/base/cordis.patch.yml	2026-12-08 01:09:30.517292891 +0800
+@@ -129,6 +129,10 @@
      - id: credentials
        name: '@deepseek-ai/dsh-credentials-local'
  
@@ -14,22 +13,20 @@ index f455fe70..bb414a1b 100644
      # models in the picker) until a `llm-pi-ai:` settings section supplies provider
      # profiles — then those routes register live, keys resolving per request
 diff --git a/packages/bundle/base/package.json b/packages/bundle/base/package.json
-index 97aceee9..377390b8 100644
---- a/packages/bundle/base/package.json
-+++ b/packages/bundle/base/package.json
-@@ -43,6 +43,7 @@
-     "@deepseek-ai/dsh-agent-instructions": "workspace:*",
+--- a/packages/bundle/base/package.json	2026-12-08 01:09:30.451746354 +0800
++++ b/packages/bundle/base/package.json	2026-12-08 01:09:30.507029980 +0800
+@@ -44,6 +44,7 @@
      "@deepseek-ai/dsh-agent-loop": "workspace:*",
+     "@deepseek-ai/dsh-agent-preset-registry": "workspace:*",
      "@deepseek-ai/dsh-agent-team": "workspace:*",
 +    "@deepseek-ai/dsh-apemind-login": "workspace:*",
      "@deepseek-ai/dsh-api-gateway": "workspace:*",
      "@deepseek-ai/dsh-api-remote-access": "workspace:*",
      "@deepseek-ai/dsh-attachment-local": "workspace:*",
 diff --git a/tsconfig.host.json b/tsconfig.host.json
-index 31c80a81..d77e0845 100644
---- a/tsconfig.host.json
-+++ b/tsconfig.host.json
-@@ -408,6 +408,7 @@
+--- a/tsconfig.host.json	2026-12-08 01:09:30.490267770 +0800
++++ b/tsconfig.host.json	2026-12-08 01:09:30.525645495 +0800
+@@ -518,6 +518,7 @@
      { "path": "./packages/settings/settings" },
      { "path": "./packages/credentials/credentials" },
      { "path": "./packages/credentials/credentials-local" },

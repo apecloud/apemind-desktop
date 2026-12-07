@@ -5,7 +5,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-apemind-login/remote'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { AccountState, AccountView, LoginProgress, OAuthAccountView } from '@deepseek-ai/dsh-apemind-login/types'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import { zh, en, type LoginLocaleKey } from './locales.ts'
@@ -13,7 +13,7 @@ import { APEMIND_MARK_DATA_URI } from './brand-mark.ts'
 import { createPlaintextStatus, PlaintextBadge, type PlaintextBadgeInjected, type PlaintextStatus } from './plaintext-status.tsx'
 import './style.css'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap { 'settings.apemind': LoginLocaleKey }
 }
 

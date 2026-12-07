@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-client-ui-apemind-login",
   "description": "ApeMind sign-in settings with a shortcut to the ApeMind Web console.",
-  "version": "0.2.3-alpha.2",
+  "version": "0.2.3-alpha.4",
   "publishConfig": {
     "access": "public"
   },
@@ -51,9 +51,9 @@
     "@deepseek-ai/dsh-client-ui-settings": "workspace:*",
     "@deepseek-ai/dsh-client-ui-sidebar": "workspace:*",
     "@deepseek-ai/dsh-apemind-login": "workspace:*",
-    "@types/react": "~18.3.1",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
+    "@types/react": "~19.3.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "@deepseek-ai/dsh-client-locale": "workspace:*"
   }
 }
