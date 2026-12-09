@@ -1,18 +1,18 @@
 {
-  "version": "v0.7.60",
-  "commit": "5f1a6e05035fd95c49995c0cb95783b67e70b92d",
+  "version": "v0.7.61",
+  "commit": "4e43b33b5ef33e2efe904d97ede7325390d9817a",
   "artifacts": {
     "darwin-arm64": {
-      "url": "https://apemind.ai/api/v2/public/apemind-cli/releases/v0.7.60/apemind-darwin-arm64",
-      "sha256": "e1c0e62c3e15b5685e8b6120f313deba893d5eb476dc9cfe363cd5051eccba5b"
+      "url": "https://apemind.ai/api/v2/public/apemind-cli/releases/v0.7.61/apemind-darwin-arm64",
+      "sha256": "9cf6797b274ef40a3bd8ac75c85f8b1d5697975155301f5dc823c916cff33081"
     },
     "darwin-x64": {
-      "url": "https://apemind.ai/api/v2/public/apemind-cli/releases/v0.7.60/apemind-darwin-amd64",
-      "sha256": "8e653955a81817b7b0e27bfbb8291193faaf817f729bf4c51b7b41094bb6b77f"
+      "url": "https://apemind.ai/api/v2/public/apemind-cli/releases/v0.7.61/apemind-darwin-amd64",
+      "sha256": "ef5920fd66f83f41412f02296bcc1ee1b7ad86a3f5b90ce310aebffabc9de365"
     },
     "win32-x64": {
-      "url": "https://apemind.ai/api/v2/public/apemind-cli/releases/v0.7.60/apemind-windows-amd64.exe",
-      "sha256": "53deba3cda0223747c452a8ce0d0043db6de3a366dbbcf306190f63cd612c18d"
+      "url": "https://apemind.ai/api/v2/public/apemind-cli/releases/v0.7.61/apemind-windows-amd64.exe",
+      "sha256": "3a22b7216c2ba3b4b9b6c166a96b0dd3b34d1e8527ae2eb53cc0116581cbc8f5"
     }
   }
 }
