@@ -1,13 +1,49 @@
+/* Palette mirrors ApeMind Web (aperag-enterprise web/src/app/globals.css):
+   brand orange for actions/focus, Primer neutrals, functional danger/attention
+   roles, 8px controls and 12px cards. Surfaces still follow the host theme. */
+.apemind-account,
+.apemind-plaintext-footer {
+  --apemind-accent: #c96442;
+  --apemind-accent-hover: #b4532f;
+  --apemind-accent-ink: #b4532f;
+  --apemind-accent-soft: #fbede4;
+  --apemind-accent-muted: #f1c7b4;
+  --apemind-danger: #d1242f;
+  --apemind-danger-soft: #ffebe9;
+  --apemind-danger-muted: #ffcecb;
+  --apemind-attention: #9a6700;
+  --apemind-attention-soft: #fff8c5;
+  --apemind-attention-muted: #f0db8a;
+  --apemind-border: color-mix(in srgb, currentColor 13%, transparent);
+  --apemind-input: color-mix(in srgb, currentColor 22%, transparent);
+  --apemind-muted: color-mix(in srgb, currentColor 66%, transparent);
+  --apemind-surface: color-mix(in srgb, Canvas 97%, currentColor 3%);
+  --apemind-shadow: 0 1px 2px rgb(31 35 40 / .06), 0 1px 3px rgb(31 35 40 / .08);
+  --apemind-radius: 8px;
+  --apemind-radius-card: 12px;
+}
+body[data-ds-dark-theme] .apemind-account,
+body[data-ds-dark-theme] .apemind-plaintext-footer {
+  --apemind-accent: #d97757;
+  --apemind-accent-hover: #e5916f;
+  --apemind-accent-ink: #e5916f;
+  --apemind-accent-soft: rgb(217 119 87 / .15);
+  --apemind-accent-muted: rgb(217 119 87 / .4);
+  --apemind-danger: #f85149;
+  --apemind-danger-soft: rgb(248 81 73 / .1);
+  --apemind-danger-muted: rgb(248 81 73 / .4);
+  --apemind-attention: #d29922;
+  --apemind-attention-soft: rgb(187 128 9 / .15);
+  --apemind-attention-muted: rgb(187 128 9 / .4);
+  --apemind-shadow: none;
+}
+
 .apemind-account {
   max-width: 680px;
   display: grid;
   gap: 18px;
   color: inherit;
   font: inherit;
-  --apemind-accent: #1f6a5c;
-  --apemind-accent-soft: color-mix(in srgb, var(--apemind-accent) 12%, transparent);
-  --apemind-border: color-mix(in srgb, currentColor 15%, transparent);
-  --apemind-muted: color-mix(in srgb, currentColor 68%, transparent);
 }
 
 .apemind-account h2,
@@ -25,9 +61,9 @@
 .apemind-mark { display: block; width: 28px; height: 28px; object-fit: contain; }
 
 .apemind-message,
-.apemind-error { padding: 10px 12px; border-radius: 10px; font-size: .88rem; }
-.apemind-message { color: var(--apemind-accent); background: var(--apemind-accent-soft); }
-.apemind-error { color: #a43832; background: color-mix(in srgb, #c04b40 9%, transparent); border: 1px solid color-mix(in srgb, #c04b40 32%, transparent); }
+.apemind-error { padding: 10px 12px; border-radius: var(--apemind-radius); font-size: .88rem; }
+.apemind-message { color: var(--apemind-accent-ink); background: var(--apemind-accent-soft); border: 1px solid var(--apemind-accent-muted); }
+.apemind-error { color: var(--apemind-danger); background: var(--apemind-danger-soft); border: 1px solid var(--apemind-danger-muted); }
 
 .apemind-state-panel,
 .apemind-connected-panel {
@@ -36,8 +72,9 @@
   gap: 16px;
   padding: 42px 46px 36px;
   border: 1px solid var(--apemind-border);
-  border-radius: 18px;
-  background: color-mix(in srgb, Canvas 96%, currentColor 4%);
+  border-radius: var(--apemind-radius-card);
+  background: var(--apemind-surface);
+  box-shadow: var(--apemind-shadow);
   text-align: center;
 }
 .apemind-state-mark { width: 52px; height: 52px; margin-bottom: 2px; }
@@ -46,9 +83,9 @@
 .apemind-waiting-panel { min-height: 280px; align-content: center; }
 .apemind-waiting-panel .apemind-state-mark { opacity: .82; }
 .apemind-device-code { display: grid; justify-items: center; gap: 12px; width: min(100%, 360px); }
-.apemind-device-code code { padding: 12px 20px; border: 1px solid var(--apemind-border); border-radius: 10px; background: Canvas; color: CanvasText; font: 650 1.6rem ui-monospace, monospace; letter-spacing: .12em; white-space: nowrap; user-select: all; }
-.apemind-device-open-error { display: grid; gap: 10px; width: 100%; color: #a43832; font-size: .88rem; }
-.apemind-spinner { width: 28px; height: 28px; border: 3px solid color-mix(in srgb, var(--apemind-accent) 16%, transparent); border-top-color: var(--apemind-accent); border-radius: 50%; animation: apemind-spin .9s linear infinite; }
+.apemind-device-code code { padding: 12px 20px; border: 1px solid var(--apemind-border); border-radius: var(--apemind-radius); background: Canvas; color: CanvasText; font: 650 1.6rem ui-monospace, monospace; letter-spacing: .12em; white-space: nowrap; user-select: all; }
+.apemind-device-open-error { display: grid; gap: 10px; width: 100%; color: var(--apemind-danger); font-size: .88rem; }
+.apemind-spinner { width: 28px; height: 28px; border: 3px solid var(--apemind-accent-soft); border-top-color: var(--apemind-accent); border-radius: 50%; animation: apemind-spin .9s linear infinite; }
 @keyframes apemind-spin { to { transform: rotate(360deg); } }
 
 .apemind-account button,
@@ -58,72 +95,77 @@
 .apemind-account button,
 .apemind-account a { cursor: pointer; }
 .apemind-account button:disabled { opacity: .55; cursor: wait; }
-.apemind-account :focus-visible { outline: 2px solid color-mix(in srgb, var(--apemind-accent) 70%, #398bca); outline-offset: 3px; }
+.apemind-account :focus-visible { outline: 2px solid var(--apemind-accent); outline-offset: 2px; }
 .apemind-primary,
 .apemind-secondary,
 .apemind-danger-link,
 .apemind-link-action { border: 0; text-decoration: none; }
-.apemind-primary { color: white; background: var(--apemind-accent); }
-.apemind-main-action { width: min(100%, 360px); padding: 12px 18px; border-radius: 9px; font-weight: 620; text-align: center; }
+.apemind-primary { color: #fff; background: var(--apemind-accent); transition: background-color .15s ease; }
+.apemind-primary:hover:not(:disabled) { background: var(--apemind-accent-hover); }
+.apemind-main-action { width: min(100%, 360px); padding: 11px 18px; border-radius: var(--apemind-radius); font-weight: 600; text-align: center; }
 .apemind-main-action span { margin-left: 8px; font-size: .9em; }
-.apemind-secondary { padding: 9px 14px; color: inherit; background: transparent; border: 1px solid var(--apemind-border); border-radius: 8px; }
-.apemind-link-action { padding: 3px 0; color: var(--apemind-accent); background: transparent; font-size: .9rem; }
+.apemind-secondary { padding: 9px 14px; color: inherit; background: transparent; border: 1px solid var(--apemind-input); border-radius: var(--apemind-radius); }
+.apemind-secondary:hover:not(:disabled) { background: color-mix(in srgb, currentColor 6%, transparent); }
+.apemind-link-action { padding: 3px 0; color: var(--apemind-accent-ink); background: transparent; font-size: .9rem; }
 .apemind-link-action span { margin-left: 4px; }
 .apemind-web-action { display: inline-block; }
 .apemind-security-note { color: var(--apemind-muted); font-size: .82rem !important; }
-.apemind-security-note span { color: var(--apemind-accent); margin-right: 4px; }
+.apemind-security-note span { color: var(--apemind-accent-ink); margin-right: 4px; }
 
 .apemind-signin-methods { display: grid; gap: 14px; }
-.apemind-method-panel { display: grid; gap: 13px; padding: 22px 24px; border: 1px solid var(--apemind-border); border-radius: 16px; background: color-mix(in srgb, Canvas 96%, currentColor 4%); }
+.apemind-method-panel { display: grid; gap: 13px; padding: 22px 24px; border: 1px solid var(--apemind-border); border-radius: var(--apemind-radius-card); background: var(--apemind-surface); box-shadow: var(--apemind-shadow); }
 .apemind-method-heading { display: flex; align-items: flex-start; gap: 12px; }
 .apemind-method-heading h3 { margin-top: 1px; }
 .apemind-method-heading p { margin-top: 4px; }
-.apemind-method-badge { display: inline-grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; color: var(--apemind-accent); background: var(--apemind-accent-soft); border-radius: 10px; font: 700 .63rem ui-monospace, monospace; letter-spacing: .03em; }
+.apemind-method-badge { display: inline-grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; color: var(--apemind-accent-ink); background: var(--apemind-accent-soft); border-radius: var(--apemind-radius); font: 700 .63rem ui-monospace, monospace; letter-spacing: .03em; }
 .apemind-api-key-panel .apemind-actions { justify-content: flex-start; }
 
 .apemind-connected-panel { justify-items: stretch; padding: 26px 28px 24px; text-align: left; gap: 0; }
 .apemind-connected-heading { display: flex; align-items: center; gap: 12px; padding-bottom: 22px; border-bottom: 1px solid var(--apemind-border); }
 .apemind-connected-heading p { color: var(--apemind-muted); font-size: .9rem; margin-top: 3px; overflow-wrap: anywhere; }
 .apemind-connected-mark { width: 42px; height: 42px; }
-.apemind-connected-status { margin-left: auto; padding: 5px 9px; color: var(--apemind-accent); background: var(--apemind-accent-soft); border-radius: 999px; font-size: .78rem; white-space: nowrap; }
+.apemind-connected-status { margin-left: auto; padding: 5px 9px; color: var(--apemind-accent-ink); background: var(--apemind-accent-soft); border: 1px solid var(--apemind-accent-muted); border-radius: 999px; font-size: .78rem; white-space: nowrap; }
 .apemind-connected-status span { font-size: .7rem; }
 
 /* Plaintext HTTP: the warning colors must stand apart from errors and success. */
-.apemind-plaintext-status { margin-left: auto; padding: 5px 9px; color: #8a5b00; background: color-mix(in srgb, #e6a23c 18%, transparent); border: 1px solid color-mix(in srgb, #e6a23c 45%, transparent); border-radius: 999px; font-size: .78rem; white-space: nowrap; }
-.apemind-plaintext-strip { display: flex; align-items: center; gap: 8px; padding: 9px 12px; color: #8a5b00; background: color-mix(in srgb, #e6a23c 12%, transparent); border: 1px solid color-mix(in srgb, #e6a23c 35%, transparent); border-radius: 10px; font-size: .84rem; overflow-wrap: anywhere; }
-.apemind-plaintext-warning { display: grid; gap: 12px; padding: 22px 24px; color: inherit; background: color-mix(in srgb, #e6a23c 10%, Canvas); border: 1px solid color-mix(in srgb, #e6a23c 55%, transparent); border-radius: 16px; text-align: start; }
-.apemind-plaintext-warning h3 { color: #8a5b00; }
+.apemind-plaintext-status { margin-left: auto; padding: 5px 9px; color: var(--apemind-attention); background: var(--apemind-attention-soft); border: 1px solid var(--apemind-attention-muted); border-radius: 999px; font-size: .78rem; white-space: nowrap; }
+.apemind-plaintext-strip { display: flex; align-items: center; gap: 8px; padding: 9px 12px; color: var(--apemind-attention); background: var(--apemind-attention-soft); border: 1px solid var(--apemind-attention-muted); border-radius: 10px; font-size: .84rem; overflow-wrap: anywhere; }
+.apemind-plaintext-warning { display: grid; gap: 12px; padding: 22px 24px; color: inherit; background: var(--apemind-attention-soft); border: 1px solid var(--apemind-attention-muted); border-radius: var(--apemind-radius-card); text-align: start; }
+.apemind-plaintext-warning h3 { color: var(--apemind-attention); }
 .apemind-plaintext-warning p { line-height: 1.6; overflow-wrap: anywhere; }
 .apemind-plaintext-warning .apemind-main-action { width: fit-content; }
 .apemind-plaintext-actions { display: grid; gap: 10px; justify-items: start; }
 
 /* Main-window plaintext badge in the sidebar foot: one quiet row above
    Settings, amber like the settings indicator, never a banner over content. */
-.apemind-plaintext-footer { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; height: 30px; margin: 0 0 4px; padding: 0 10px; box-sizing: border-box; color: #8a5b00; background: color-mix(in srgb, #e6a23c 12%, transparent); border: 1px solid color-mix(in srgb, #e6a23c 35%, transparent); border-radius: 8px; font: inherit; font-size: .78rem; line-height: 1; text-align: start; cursor: pointer; }
-.apemind-plaintext-footer:hover { background: color-mix(in srgb, #e6a23c 20%, transparent); }
-.apemind-plaintext-footer:focus-visible { outline: 2px solid color-mix(in srgb, #e6a23c 70%, transparent); outline-offset: 1px; }
+.apemind-plaintext-footer { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; height: 30px; margin: 0 0 4px; padding: 0 10px; box-sizing: border-box; color: var(--apemind-attention); background: var(--apemind-attention-soft); border: 1px solid var(--apemind-attention-muted); border-radius: 8px; font: inherit; font-size: .78rem; line-height: 1; text-align: start; cursor: pointer; }
+.apemind-plaintext-footer:hover { background: color-mix(in srgb, var(--apemind-attention) 20%, transparent); }
+.apemind-plaintext-footer:focus-visible { outline: 2px solid var(--apemind-attention); outline-offset: 1px; }
 .apemind-plaintext-footer-label { flex: none; font-weight: 600; white-space: nowrap; }
 .apemind-plaintext-footer-host { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
 .apemind-plaintext-footer-rail { width: 36px; height: 30px; padding: 0; justify-content: center; }
-body[data-ds-dark-theme] .apemind-plaintext-footer { color: #f0b85a; }
 .apemind-connected-body { display: grid; justify-items: start; gap: 16px; padding: 22px 0; border-bottom: 1px solid var(--apemind-border); }
 .apemind-connected-body > p { color: var(--apemind-muted); font-size: .9rem; }
 .apemind-connected-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding-top: 18px; }
-.apemind-danger-link { padding: 9px 0; color: #b33b34; background: transparent; }
+.apemind-danger-link { padding: 9px 0; color: var(--apemind-danger); background: transparent; }
 
 .apemind-service-address { display: grid; gap: 11px; padding: 12px 0 15px; border-top: 1px solid var(--apemind-border); border-bottom: 1px solid var(--apemind-border); }
 .apemind-service-address > summary { cursor: pointer; list-style: none; color: var(--apemind-muted); font-size: .88rem; }
 .apemind-service-address > summary::-webkit-details-marker { display: none; }
-.apemind-service-address > summary::before { display: inline-block; width: 1.1em; color: var(--apemind-accent); content: '▸'; transition: transform .15s ease; }
+.apemind-service-address > summary::before { display: inline-block; width: 1.1em; color: var(--apemind-accent-ink); content: '▸'; transition: transform .15s ease; }
 .apemind-service-address[open] > summary::before { transform: rotate(90deg); }
 .apemind-service-address > p { font-size: .84rem; }
 .apemind-account label { display: grid; gap: 7px; font-size: .86rem; font-weight: 550; }
 .apemind-account input:not([type=checkbox]),
-.apemind-account select { box-sizing: border-box; width: 100%; min-width: 0; padding: 10px 11px; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 8px; }
+.apemind-account select { box-sizing: border-box; width: 100%; min-width: 0; padding: 10px 11px; color: inherit; background: transparent; border: 1px solid var(--apemind-input); border-radius: var(--apemind-radius); }
+.apemind-account input:not([type=checkbox]):focus,
+.apemind-account select:focus { border-color: var(--apemind-accent); outline: none; box-shadow: 0 0 0 3px var(--apemind-accent-soft); }
+.apemind-checkbox input { accent-color: var(--apemind-accent); }
 .apemind-account select { appearance: auto; }
 .apemind-account option { color: CanvasText; background: Canvas; }
 .apemind-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.apemind-actions button { padding: 8px 11px; color: inherit; background: transparent; border: 1px solid var(--apemind-border); border-radius: 8px; }
+.apemind-actions button { padding: 8px 14px; color: #fff; background: var(--apemind-accent); border: 0; border-radius: var(--apemind-radius); font-weight: 600; }
+.apemind-actions button:hover:not(:disabled) { background: var(--apemind-accent-hover); }
 .apemind-checkbox { display: flex !important; grid-template-columns: auto 1fr; align-items: center; gap: 8px !important; }
 .apemind-checkbox input { margin: 0; }
 .apemind-runtime-info { display: grid; gap: 4px; color: var(--apemind-muted); font-size: .8rem; }
