@@ -7,7 +7,7 @@ diff --git a/apps/desktop/scripts/package-target.ts b/apps/desktop/scripts/packa
    await prepareApeMindCli(targetEnv, target.platform, target.arch)
 -  await execute(invocation.unsigned ? ['run', 'build', '--profile', 'local'] : ['run', 'build:official'], buildEnv, REPOSITORY_ROOT)
 +  const buildCommand = environment.DSH_DESKTOP_BUILD_SCOPE === 'artifacts'
-+    ? ['exec', 'tsx', 'scripts/build.ts', '--profile', invocation.unsigned ? 'local' : 'official', '--scope', 'artifacts']
++    ? ['exec', 'tsx', 'scripts/build.ts', '--profile', invocation.unsigned ? 'local' : 'official', '--scope', 'artifacts', '--stage-dsh-docs']
 +    : (invocation.unsigned ? ['run', 'build', '--profile', 'local'] : ['run', 'build:official'])
 +  await execute(buildCommand, buildEnv, REPOSITORY_ROOT)
    if (target.platform === 'darwin' || target.platform === 'win32') await execute(['run', 'build:native', '--arch', target.arch], buildEnv)
