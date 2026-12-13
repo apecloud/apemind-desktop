@@ -1,31 +1,18 @@
-diff --git a/apps/desktop/scripts/smoke-packaged-runtime.ts b/apps/desktop/scripts/smoke-packaged-runtime.ts
-index 6c3c12c857..3ea34debb2 100644
---- a/apps/desktop/scripts/smoke-packaged-runtime.ts
-+++ b/apps/desktop/scripts/smoke-packaged-runtime.ts
-@@ -1,4 +1,5 @@
- /** Validate the assembled application, including native Office conversion outside ASAR. */
-+import { readdirSync } from 'node:fs'
- import { join } from 'node:path'
- import { parseArgs } from 'node:util'
- import { desktopArtifactOutput, resolveDesktopBuildTarget, resolveDesktopTargetBuildPaths } from './desktop-build-paths.mjs'
-@@ -12,10 +13,17 @@ const { values } = parseArgs({ options: { unsigned: { type: 'boolean', default:
- const target = resolveDesktopBuildTarget()
- const windows = target === 'win-x64'
- const artifacts = desktopArtifactOutput(paths, { unsigned: values.unsigned, skipNotarization: values['skip-notarization'] }).directory
--const application = windows ? join(artifacts, 'win-unpacked')
--  : join(artifacts, target === 'mac-arm64' ? 'mac-arm64' : 'mac', 'DeepSeek Harness.app', 'Contents')
-+const macApplication = windows ? undefined : (() => {
-+  const macArtifacts = join(artifacts, target === 'mac-arm64' ? 'mac-arm64' : 'mac')
-+  const app = readdirSync(macArtifacts, { withFileTypes: true })
-+    .find(entry => entry.isDirectory() && entry.name.endsWith('.app'))
-+  if (app === undefined) throw new Error(`desktop smoke: no macOS application found in ${macArtifacts}`)
-+  const appRoot = join(macArtifacts, app.name, 'Contents')
-+  return { root: appRoot, executable: join(appRoot, 'MacOS', app.name.slice(0, -'.app'.length)) }
-+})()
-+const application = windows ? join(artifacts, 'win-unpacked') : macApplication!.root
- const resources = join(application, windows ? 'resources' : 'Resources')
--const executable = windows ? join(application, 'DeepSeek Harness.exe') : join(application, 'MacOS', 'DeepSeek Harness')
-+const executable = windows ? join(application, 'ApeMind Desktop.exe') : macApplication!.executable
- const descriptor = await verifyDesktopRuntime(paths.dsh, readDesktopRuntime(paths.dsh).release.version,
-   resolveDesktopPackageTarget(target))
- if (windows && !values.unsigned) await verifyWindowsCode(application)
+diff --git a/apps/desktop/scripts/desktop-build-paths.mjs b/apps/desktop/scripts/desktop-build-paths.mjs
+index ee631a7..d76e645 100644
+--- a/apps/desktop/scripts/desktop-build-paths.mjs
++++ b/apps/desktop/scripts/desktop-build-paths.mjs
+@@ -109,10 +109,10 @@ export function unpackedDesktopPaths(artifacts, target) {
+   if (target === 'win-x64' || target === 'linux-x64') {
+     const windows = target === 'win-x64'
+     const root = join(artifacts, windows ? 'win-unpacked' : 'linux-unpacked')
+-    return { executable: join(root, windows ? 'DeepSeek Harness.exe' : 'deepseek-harness'), resources: join(root, 'resources') }
++    return { executable: join(root, windows ? 'ApeMind Desktop.exe' : 'deepseek-harness'), resources: join(root, 'resources') }
+   }
+-  const root = join(artifacts, target === 'mac-arm64' ? 'mac-arm64' : 'mac', 'DeepSeek Harness.app', 'Contents')
+-  return { executable: join(root, 'MacOS', 'DeepSeek Harness'), resources: join(root, 'Resources') }
++  const root = join(artifacts, target === 'mac-arm64' ? 'mac-arm64' : 'mac', 'ApeMind Desktop.app', 'Contents')
++  return { executable: join(root, 'MacOS', 'ApeMind Desktop'), resources: join(root, 'Resources') }
+ }
+ 
+ /**

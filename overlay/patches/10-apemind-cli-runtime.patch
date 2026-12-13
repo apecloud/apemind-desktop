@@ -1,19 +1,21 @@
 diff --git a/apps/desktop/electron-builder.config.d.mts b/apps/desktop/electron-builder.config.d.mts
+index e90fafe..01d8fc9 100644
 --- a/apps/desktop/electron-builder.config.d.mts
 +++ b/apps/desktop/electron-builder.config.d.mts
-@@ -20,6 +20,8 @@
-     { readonly from: string, readonly to: 'runtime' },
-     { readonly from: string, readonly to: 'icon.png' },
-     ...{ readonly from: string, readonly to: 'tray.ico' }[],
-+    ...{ readonly from: string, readonly to: 'apemind/bin/apemind' | 'apemind/bin/apemind.exe' }[],
-+    { readonly from: string, readonly to: 'apemind/release.json' },
-   ]
+@@ -12,7 +12,7 @@ export interface DesktopElectronBuilderConfig {
+   readonly files: readonly [...string[], { readonly from: string, readonly to: 'dsh', readonly filter: readonly ['**/*'] }, { readonly from: string, readonly to: 'dsh/node_modules', readonly filter: readonly ['**/*'] }]
+   readonly extraMetadata: { readonly dshDesktopAppId: string }
+   readonly asarUnpack: readonly string[]
+-  readonly extraResources: readonly { readonly from: string, readonly to: 'runtime' | 'icon.png' | 'tray.ico' }[]
++  readonly extraResources: readonly { readonly from: string, readonly to: 'runtime' | 'icon.png' | 'tray.ico' | 'apemind/bin/apemind' | 'apemind/bin/apemind.exe' | 'apemind/release.json' }[]
    readonly mac: {
      readonly extendInfo: {
+       readonly CFBundleLocalizations: readonly string[]
 diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
+index 40dfab2..a6c67a2 100644
 --- a/apps/desktop/scripts/electron-builder-config.mjs
 +++ b/apps/desktop/scripts/electron-builder-config.mjs
-@@ -30,6 +30,7 @@
+@@ -30,6 +30,7 @@ import { resolveDesktopBuildVersion } from './desktop-build-version.mjs'
  import { resolveDesktopPolicyEnvironment } from './desktop-policy-environment.mjs'
  import { desktopArtifactOutput, desktopTargetBuildPaths, resolveDesktopBuildTarget } from './desktop-build-paths.mjs'
  import { installWindowsDirectoryInstaller } from './windows-directory-installer.mjs'
@@ -21,7 +23,7 @@ diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scr
  import { preserveWindowsRuntimeSignature, signWindowsCode } from './windows-runtime-signature.mjs'
  import { prepareWindowsAsarUnpack, verifyWindowsAsarUnpack } from './windows-asar-unpack.mjs'
  import { recordPackagingEvent } from './packaging-run.mjs'
-@@ -169,6 +170,7 @@
+@@ -172,6 +173,7 @@ export function createElectronBuilderConfig(
      extraResources: [
        { from: buildPaths.runtime, to: 'runtime' },
        { from: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)), to: 'icon.png' },
@@ -30,17 +32,18 @@ diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scr
        ...(packagesWindows ? [{ from: fileURLToPath(new URL('../resources/tray-windows.ico', import.meta.url)), to: 'tray.ico' }] : []),
      ],
 diff --git a/apps/desktop/scripts/package-target.ts b/apps/desktop/scripts/package-target.ts
+index f38d7ec..cedcc21 100644
 --- a/apps/desktop/scripts/package-target.ts
 +++ b/apps/desktop/scripts/package-target.ts
-@@ -9,6 +9,7 @@
+@@ -9,6 +9,7 @@ import {
    resolveDesktopAutoUpdateConfig,
  } from '@deepseek-ai/dsh-desktop-publisher/desktop-auto-update-environment.mjs'
- import { desktopArtifactOutput, desktopTargetBuildPaths } from './desktop-build-paths.mjs'
+ import { desktopArtifactOutput, desktopTargetBuildPaths, type DesktopBuildTarget } from './desktop-build-paths.mjs'
 +import { prepareApeMindCli } from './apemind-cli-runtime.mjs'
  import { packageMacOSArtifacts, type DesktopPrepackagedArtifact } from './package-macos.ts'
- import { loadDesktopPackageEnvironment, localMacOSPackageEnvironment, validateDesktopPackageEnvironment } from './desktop-package-environment.mjs'
+ import { loadDesktopPackageEnvironment, localUnsignedPackageEnvironment, validateDesktopPackageEnvironment } from './desktop-package-environment.mjs'
  import { createPackagingRun, recordPackagingEvent } from './packaging-run.mjs'
-@@ -478,6 +479,7 @@
+@@ -484,6 +485,7 @@ export async function packageTarget(
          { cwd: APP_ROOT, env: electronBuilderEnv, timeoutMs: 60_000 })
      })
    }
@@ -49,9 +52,10 @@ diff --git a/apps/desktop/scripts/package-target.ts b/apps/desktop/scripts/packa
    if (target.platform === 'darwin' || target.platform === 'win32') await execute(['run', 'build:native', '--arch', target.arch], buildEnv)
    let preparationFailure: { error: unknown } | undefined
 diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index ede9ee2..3e50942 100644
 --- a/apps/desktop/src/main.ts
 +++ b/apps/desktop/src/main.ts
-@@ -8,7 +8,7 @@
+@@ -8,7 +8,7 @@ import { isDesktopUpdateChannel } from './settings-file.ts'
  import type { ProductEventMap, ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/types'
  import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
  import { access, readFile, writeFile } from 'node:fs/promises'
@@ -60,7 +64,7 @@ diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
  import { fileURLToPath } from 'node:url'
  import {
    app,
-@@ -204,6 +204,7 @@
+@@ -204,6 +204,7 @@ interface RuntimeResources {
    readonly nodeBin: string
    readonly node: string
    readonly pnpm: string
@@ -68,7 +72,7 @@ diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
    readonly dsh: string
  }
  
-@@ -218,7 +219,9 @@
+@@ -218,7 +219,9 @@ function runtimeResources(): RuntimeResources {
      ?? (development ? join(app.getAppPath(), '.desktop-build', 'development', 'project') : join(app.getAppPath(), 'dsh'))
    const nativeRoot = development ? app.getAppPath() : join(process.resourcesPath, 'app.asar.unpacked')
    const frameReceiverPath = join(nativeRoot, 'lib', 'native', `${process.platform}-${process.arch}`, 'frame-forwarding.node')
@@ -79,7 +83,7 @@ diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
  }
  
  function developmentPrimaryRuntime(): string {
-@@ -548,7 +551,14 @@
+@@ -548,7 +551,14 @@ async function main(): Promise<void> {
    const backend = new DesktopBackendController((onFailure) => {
      const host = new DesktopHostProcess(resources.node, resources.dsh, activeProject, {
        inspectPort: developmentHostInspectPort(development),
@@ -96,6 +100,7 @@ diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
        packageManager: resources,
        frameReceiverPath: resources.frameReceiverPath,
 diff --git a/apps/desktop/tests/macos-signature.spec.ts b/apps/desktop/tests/macos-signature.spec.ts
+index e35e8f4..5ad67dd 100644
 --- a/apps/desktop/tests/macos-signature.spec.ts
 +++ b/apps/desktop/tests/macos-signature.spec.ts
 @@ -1,5 +1,11 @@
@@ -110,7 +115,7 @@ diff --git a/apps/desktop/tests/macos-signature.spec.ts b/apps/desktop/tests/mac
  import { readFileSync } from 'node:fs'
  import { createRequire } from 'node:module'
  import type { NotarizeOptions } from '@electron/notarize'
-@@ -59,8 +65,10 @@
+@@ -59,8 +65,10 @@ describe('desktop macOS release signature', () => {
        'com.apple.security.cs.disable-library-validation', 'com.apple.security.device.audio-input']) {
        expect(entitlements).toContain(`<key>${key}</key>\n    <true/>`)
      }
@@ -123,9 +128,10 @@ diff --git a/apps/desktop/tests/macos-signature.spec.ts b/apps/desktop/tests/mac
      const [dshFiles, dshNodeModules] = config.files.slice(-2)
      if (!dshFiles || !dshNodeModules || typeof dshFiles === 'string' || typeof dshNodeModules === 'string') {
 diff --git a/apps/desktop/tests/main-startup.spec.ts b/apps/desktop/tests/main-startup.spec.ts
+index 33667a8..648c36f 100644
 --- a/apps/desktop/tests/main-startup.spec.ts
 +++ b/apps/desktop/tests/main-startup.spec.ts
-@@ -4,7 +4,7 @@
+@@ -4,7 +4,7 @@ import type { AccountView } from '@deepseek-ai/dsh-deepseek-account/types'
  import { WINDOWS_TITLEBAR_HEIGHT } from '../src/windows-layout.ts'
  import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
  import type { IpcMainInvokeEvent } from 'electron'
@@ -134,7 +140,7 @@ diff --git a/apps/desktop/tests/main-startup.spec.ts b/apps/desktop/tests/main-s
  import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
  import { tmpdir } from 'node:os'
  import type { MenuItemConstructorOptions, MessageBoxOptions } from 'electron'
-@@ -3126,7 +3126,18 @@
+@@ -3136,7 +3136,18 @@ describe('desktop main startup', () => {
    it('creates the Host only after the login-shell read and ends the read on quit', async () => {
      let finishRead!: () => void
      const read = new Promise<void>((resolve) => { finishRead = resolve })
@@ -154,7 +160,7 @@ diff --git a/apps/desktop/tests/main-startup.spec.ts b/apps/desktop/tests/main-s
      await import('../src/main.ts')
      await harness.preparing.promise
      const boot = invoke(DESKTOP_IPC.boot)
-@@ -3136,6 +3147,10 @@
+@@ -3146,6 +3157,10 @@ describe('desktop main startup', () => {
      finishRead()
      await harness.hostStarted.promise
      expect(harness.hosts[0]!.options.environment?.DSH_TEST_LOGIN_SHELL).toBe('login')
