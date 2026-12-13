@@ -244,13 +244,14 @@ patches:
 - file: patches/16-macos-unsigned-smoke.patch
   kind: build-switch
   targets:
-    - target: apps/desktop/scripts/smoke-packaged-runtime.ts
+    - target: apps/desktop/scripts/desktop-build-paths.mjs
   upstream_logic_changed: true
   reason: >
-    上游 smoke 把应用目录与可执行文件名硬编码为 DeepSeek Harness.app /
-    DeepSeek Harness(.exe)，品牌化后产物是 ApeMind Desktop.app /
-    ApeMind Desktop.exe，原路径无法验收。改为按产物目录发现唯一 .app 并
-    从其名称推导可执行文件，Windows 侧固定为 ApeMind Desktop.exe。
+    上游 0.3.0-rc.1 把打包产物路径集中到 desktop-build-paths.mjs 的
+    unpackedDesktopPaths（macOS 硬编码 DeepSeek Harness.app / DeepSeek Harness，
+    Windows 硬编码 DeepSeek Harness.exe）；品牌化后产物是 ApeMind Desktop.app /
+    ApeMind Desktop.exe，原路径无法验收。补丁只改这两个品牌名称，
+    Linux 目标沿用上游 deepseek-harness 可执行名（我们不在 Desktop 发布 Linux 包）。
 
 # ── 非补丁类资源（新增文件，非上游逻辑）──────────────────────────────
 # 注意：即使是资源也**逐文件**列出（不用目录），与脚本 ALLOWED 一致。
