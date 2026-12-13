@@ -240,6 +240,19 @@ patches:
     与 macOS/Linux 使用各自可工作的归档实现。
 
 
+# ── 25-windows-msvc-coroutine.patch：Windows 新版 MSVC 工具链兼容 ─────
+- file: patches/25-windows-msvc-coroutine.patch
+  kind: build-switch
+  targets:
+    - target: packages/experimental/app-cast/native/build.mjs
+  upstream_logic_changed: true
+  reason: >
+    windows-latest runner 的 MSVC 18（14.52+）把 <experimental/coroutine> 的弃用
+    从警告升级为 static_assert 硬错误（STL1011），上游 app-cast helper 的 cl 编译
+    因此在 0.3.0-rc.1 发布打包时失败。按 MSVC 错误文本指引补
+    /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS 抑制，属纯编译兼容开关，
+    不改变产物行为；待上游迁移到 C++20 <coroutine> 后此补丁可随上下文失效被移除。
+
 # ── 16-macos-unsigned-smoke.patch：品牌 macOS unsigned 包的本地 smoke ─────
 - file: patches/16-macos-unsigned-smoke.patch
   kind: build-switch
