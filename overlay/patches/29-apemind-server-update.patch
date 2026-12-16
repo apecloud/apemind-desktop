@@ -1,0 +1,388 @@
+diff --git a/apps/desktop/scripts/electron-builder-config.mjs b/apps/desktop/scripts/electron-builder-config.mjs
+index 9559229b..00d4b429 100644
+--- a/apps/desktop/scripts/electron-builder-config.mjs
++++ b/apps/desktop/scripts/electron-builder-config.mjs
+@@ -125,6 +125,8 @@ export function createElectronBuilderConfig(
+       ...(policy === undefined ? {} : { dshMandatoryUpdatePolicy: policy }),
+       ...buildVersion === productVersion ? {} : { version: buildVersion },
+       ...packaged === undefined ? {} : { dshBuildCommit: packaged.commit, dshBuildDirty: packaged.dirty },
++      // Desktop orders ApeMind releases by this tag; every release of one upstream version shares app.getVersion().
++      ...env.APEMIND_DESKTOP_RELEASE_TAG ? { apemindReleaseTag: env.APEMIND_DESKTOP_RELEASE_TAG } : {},
+     },
+     productName: 'ApeMind Desktop',
+     // The default copyright uses author.name; this line names the product instead.
+diff --git a/apps/desktop/src/locale.ts b/apps/desktop/src/locale.ts
+index 359785d8..85846e84 100644
+--- a/apps/desktop/src/locale.ts
++++ b/apps/desktop/src/locale.ts
+@@ -155,7 +155,7 @@ export const en = {
+   updateTechnicalDetails: 'View technical details',
+   updateTitle: 'ApeMind Desktop Update',
+   updateAvailable: 'New version available: {version}',
+-  updateDetail: 'Once the download is complete, you can install the update and restart the app.',
++  updateDetail: 'The installer published by your ApeMind server opens in the browser. Run it after the download to update.',
+   installAndRestart: 'Install and Restart',
+   later: 'Later',
+   updateFailedTitle: 'Update Failed',
+@@ -351,7 +351,7 @@ export const zh = {
+   updateTechnicalDetails: '查看技术详情',
+   updateTitle: 'ApeMind Desktop 更新',
+   updateAvailable: '发现新版本 {version}',
+-  updateDetail: '下载完成后，可安装并重启应用。',
++  updateDetail: '将在浏览器中打开 ApeMind 服务端发布的安装包，下载后运行安装包即可完成更新。',
+   installAndRestart: '安装并重启',
+   later: '稍后',
+   updateFailedTitle: '更新失败',
+@@ -545,7 +545,7 @@ export const ja = {
+   updateTechnicalDetails: '技術的な詳細を表示',
+   updateTitle: 'ApeMind Desktop アップデート',
+   updateAvailable: '新しいバージョンがあります: {version}',
+-  updateDetail: 'ダウンロードが完了したら、アップデートをインストールしてアプリを再起動できます。',
++  updateDetail: 'ApeMind サーバーが公開するインストーラーをブラウザーで開きます。ダウンロード後に実行するとアップデートされます。',
+   installAndRestart: 'インストールして再起動',
+   later: '後で',
+   updateFailedTitle: 'アップデートに失敗しました',
+@@ -739,7 +739,7 @@ export const es = {
+   updateTechnicalDetails: 'Ver detalles técnicos',
+   updateTitle: 'Actualización ApeMind Desktop',
+   updateAvailable: 'Nueva versión disponible: {version}',
+-  updateDetail: 'Una vez que se completa la descarga, puede instalar la actualización y reiniciar la aplicación.',
++  updateDetail: 'El instalador publicado por su servidor ApeMind se abre en el navegador. Ejecútelo después de la descarga para actualizar.',
+   installAndRestart: 'Instalar y reiniciar',
+   later: 'Más tarde',
+   updateFailedTitle: 'Actualización fallida',
+@@ -933,7 +933,7 @@ export const fr = {
+   updateTechnicalDetails: 'Voir les détails techniques',
+   updateTitle: 'Mise à jour ApeMind Desktop',
+   updateAvailable: 'Nouvelle version disponible : {version}',
+-  updateDetail: "Une fois le téléchargement terminé, vous pouvez installer la mise à jour et redémarrer l'application.",
++  updateDetail: "Le programme d'installation publié par votre serveur ApeMind s'ouvre dans le navigateur. Exécutez-le après le téléchargement pour mettre à jour.",
+   installAndRestart: 'Installer et redémarrer',
+   later: 'Plus tard',
+   updateFailedTitle: 'Échec de la mise à jour',
+@@ -1127,7 +1127,7 @@ export const de = {
+   updateTechnicalDetails: 'Technische Details anzeigen',
+   updateTitle: 'ApeMind Desktop-Update',
+   updateAvailable: 'Neue Version verfügbar: {version}',
+-  updateDetail: 'Sobald der Download abgeschlossen ist, können Sie das Update installieren und die App neu starten.',
++  updateDetail: 'Das von Ihrem ApeMind-Server veröffentlichte Installationsprogramm wird im Browser geöffnet. Führen Sie es nach dem Download aus, um zu aktualisieren.',
+   installAndRestart: 'Installieren und neu starten',
+   later: 'Später',
+   updateFailedTitle: 'Aktualisierung fehlgeschlagen',
+@@ -1321,7 +1321,7 @@ export const ru = {
+   updateTechnicalDetails: 'Посмотреть технические подробности',
+   updateTitle: 'ApeMind Desktop Обновление',
+   updateAvailable: 'Доступна новая версия: {version}.',
+-  updateDetail: 'После завершения загрузки вы можете установить обновление и перезапустить приложение.',
++  updateDetail: 'Установщик, опубликованный вашим сервером ApeMind, откроется в браузере. Запустите его после загрузки, чтобы обновить приложение.',
+   installAndRestart: 'Установить и перезапустить',
+   later: 'Позже',
+   updateFailedTitle: 'Обновление не выполнено',
+@@ -1515,7 +1515,7 @@ export const pt = {
+   updateTechnicalDetails: 'Ver detalhes técnicos',
+   updateTitle: 'ApeMind Desktop Atualização',
+   updateAvailable: 'Nova versão disponível: {version}',
+-  updateDetail: 'Assim que o download for concluído, você pode instalar a atualização e reiniciar o aplicativo.',
++  updateDetail: 'O instalador publicado pelo seu servidor ApeMind abre no navegador. Execute-o após o download para atualizar.',
+   installAndRestart: 'Instalar e reiniciar',
+   later: 'Mais tarde',
+   updateFailedTitle: 'Falha na atualização',
+diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
+index 8047a495..120a37f3 100644
+--- a/apps/desktop/src/main.ts
++++ b/apps/desktop/src/main.ts
+@@ -20,6 +20,7 @@ import {
+   powerMonitor,
+   nativeImage,
+   nativeTheme,
++  net,
+   protocol,
+   session,
+   shell,
+@@ -41,7 +42,9 @@ import { readDeviceInfo } from './device-info.ts'
+ import { desktopUpdateReadyConfirmation, formatDesktopMessage, resolveDesktopLocale, resolveDesktopStartupLocale } from './locale.ts'
+ import type { DesktopMessages } from './locale.ts'
+ import { claimDesktopSingleInstance } from './single-instance.ts'
++import type { AppUpdater } from 'electron-updater'
+ import { DesktopUpdateCoordinator } from './update-coordinator.ts'
++import { ApeMindReleaseUpdater, apemindUpdateOrigins, displayApeMindRelease, isNewerApeMindRelease, signedInApeMindServer } from './apemind-update.ts'
+ import { prepareDesktopUpdateWindow } from './update-window.ts'
+ import { DesktopCommandManager } from './command-management.ts'
+ import { serveWebDocument, forwardWebRequest, removeLegacyHostCookies } from './web-document.ts'
+@@ -752,6 +755,18 @@ async function main(): Promise<void> {
+   let cachedBundledDshVersion: string | undefined
+   const readBundledDshVersion = (): string =>
+     cachedBundledDshVersion ??= app.isPackaged ? readDesktopRuntime(resources.dsh).release.version : app.getVersion()
++  // ApeMind publishes Desktop installers through the server, not an electron-updater feed (APEMIND-1195).
++  const apemindRelease = typeof manifest === 'object' && manifest !== null
++    && 'apemindReleaseTag' in manifest && typeof manifest.apemindReleaseTag === 'string'
++    ? manifest.apemindReleaseTag : app.getVersion()
++  const apemindUpdater = new ApeMindReleaseUpdater({
++    currentRelease: apemindRelease,
++    origins: async () => apemindUpdateOrigins(await signedInApeMindServer(resources.cli, hostEnvironment),
++      process.env.APEMIND_DESKTOP_UPDATE_ORIGIN),
++    fetch: (input, init) => net.fetch(input instanceof URL ? input.href : input, init),
++    platform: process.platform,
++    arch: process.arch,
++  })
+   const updates = new DesktopUpdateCoordinator(
+     publishUpdate,
+     async () => {
+@@ -807,11 +822,14 @@ async function main(): Promise<void> {
+       }
+       return true
+     },
+-    undefined, undefined, undefined,
++    // ApeMindReleaseUpdater implements the electron-updater members this coordinator uses.
++    apemindUpdater as object as AppUpdater, () => true, () => displayApeMindRelease(apemindRelease),
+     (success, reason) => { void track('desktop_upgrade_download_result', { is_success: success, ...reason === undefined ? {} : { error_reason: reason } }) },
+     updateChannel,
+-    undefined,
++    // Nothing is staged locally: installers download in the browser.
++    async () => {},
+     () => ({ configVersion, unlocked: channelState?.unlocked ?? false, bundledDshVersion: readBundledDshVersion() }),
++    isNewerApeMindRelease,
+   )
+ 
+   if (initialChannel.kind === 'error') updates.suspendConfiguration(initialChannel.error.path)
+@@ -829,22 +847,16 @@ async function main(): Promise<void> {
+   const downloadUpdate = async (version: string, revision = updates.revision): Promise<DesktopUpdateState> => {
+     void track('desktop_upgrade_click', {})
+     updateJournal?.action('download-requested')
+-    const state = await updates.download(version, revision)
+-    if (state.phase !== 'ready' || quitting) return state
+-    // Only a completed user-driven download opens this prompt; cancelling installation does not reopen it.
+-    // A confirmation on a hidden window would go unseen, so it waits for the next show; the mandatory
+-    // flow keeps its own taskbar and Dock attention instead.
+-    if (!isMandatory()) await windowShown()
+-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- A quit can begin while the show is awaited.
+-    if (quitting) return state
+-    return updates.install(version, revision)
++    // The server publishes installers: the browser downloads one and the user runs it (APEMIND-1195).
++    const url = revision === updates.revision ? apemindUpdater.downloadUrl(version) : undefined
++    if (url === undefined) return updates.state
++    try {
++      await shell.openExternal(url)
++    } catch (error) {
++      return { phase: 'error', failedOperation: 'download', version, message: desktopErrorState(error).message }
++    }
++    return updates.state
+   }
+-  const windowShown = (): Promise<void> => new Promise((resolve) => {
+-    const window = currentDialogWindow()
+-    if (window === undefined || window.isDestroyed() || window.isVisible()) { resolve(); return }
+-    window.once('show', () => { resolve() })
+-    window.once('closed', () => { resolve() })
+-  })
+ 
+   protocol.handle(SCHEME, (request) => {
+     const url = new URL(request.url)
+@@ -1155,7 +1167,7 @@ async function main(): Promise<void> {
+         if (state.phase === 'idle') {
+           await ordinaryMessageBox({ type: 'info', title: locale.messages.updateCheckTitle,
+             message: locale.messages.updateCurrent,
+-            detail: formatDesktopMessage(locale.messages.updateCurrentDetail, { version: app.getVersion() }) })
++            detail: formatDesktopMessage(locale.messages.updateCurrentDetail, { version: displayApeMindRelease(apemindRelease) }) })
+           return
+         }
+         if (state.phase === 'ready' || (state.phase === 'error' && state.failedOperation === 'install')) {
+diff --git a/apps/desktop/src/update-coordinator.ts b/apps/desktop/src/update-coordinator.ts
+index c29e4783..c8c5b911 100644
+--- a/apps/desktop/src/update-coordinator.ts
++++ b/apps/desktop/src/update-coordinator.ts
+@@ -59,6 +59,8 @@ export class DesktopUpdateCoordinator {
+    * @param channel - Initial runtime channel; omitted test/local callers retain nightly.
+    * @param discard - Clears settled library targets and platform resources before another channel is used.
+    * @param feedState - Samples current settings config generation, unlock status, and bundled dsh version for feed headers.
++   * @param isNewer - Orders a checked feed version against `currentVersion`; sources whose versions
++   *   differ only in build metadata supply their own order.
+    */
+   constructor(
+     private readonly publish: (state: DesktopUpdateState) => DesktopUpdateState,
+@@ -74,6 +76,7 @@ export class DesktopUpdateCoordinator {
+       readonly unlocked: boolean
+       readonly bundledDshVersion?: string
+     },
++    private readonly isNewer: (version: string, current: string) => boolean = gt,
+   ) {
+     if (updater === autoUpdater) {
+       // electron-updater omits this internal transport property from its public declarations.
+@@ -298,7 +301,7 @@ export class DesktopUpdateCoordinator {
+       this.cancellation = result.cancellationToken
+       const version = result.updateInfo.version
+       if (valid(version) === null) throw new Error('desktop update: feed version is invalid')
+-      this.release = result.isUpdateAvailable && gt(version, this.currentVersion())
++      this.release = result.isUpdateAvailable && this.isNewer(version, this.currentVersion())
+         ? { kind: 'checked', version } : { kind: 'none' }
+       return this.setState(this.candidate === undefined ? { phase: 'idle' } : { phase: 'available', version })
+     } catch (error) {
+diff --git a/apps/desktop/tests/main-startup.spec.ts b/apps/desktop/tests/main-startup.spec.ts
+index c1c74546..8cb548ce 100644
+--- a/apps/desktop/tests/main-startup.spec.ts
++++ b/apps/desktop/tests/main-startup.spec.ts
+@@ -85,6 +85,8 @@ const harness = await vi.hoisted(async () => {
+   const updateCheck = vi.fn(async (_manual?: boolean): Promise<DesktopUpdateState> => updateState)
+   const updateDownload = vi.fn(async (_version: string, _revision?: number): Promise<DesktopUpdateState> => updateState)
+   const updateInstall = vi.fn(async (_version: string, _revision?: number): Promise<DesktopUpdateState> => updateState)
++  const installerAddress = (version: string): string | undefined => `https://downloads.example.com/apemind-desktop-${version}.dmg`
++  const installerUrl = vi.fn(installerAddress)
+   const popup = vi.fn<(options: { window: FakeWindow; x?: number; y?: number; callback?: () => void }) => void>()
+   const menuBuilder = vi.fn<(template: MenuItemConstructorOptions[]) => { popup: typeof popup }>(() => ({ popup }))
+   const menu = Object.assign(menuBuilder, { buildFromTemplate: menuBuilder, setApplicationMenu: vi.fn() })
+@@ -265,6 +267,7 @@ const harness = await vi.hoisted(async () => {
+     } | undefined) { feedStateOnSwitch = value },
+     dialog: { showOpenDialog: vi.fn(), showErrorBox: vi.fn(), showMessageBox: vi.fn() },
+     openExternal: vi.fn(async () => {}),
++    installerUrl,
+     showItemInFolder: vi.fn(),
+     protocolHandle: vi.fn<(scheme: string, handler: (request: Request) => Response | Promise<Response>) => void>(),
+     applyRelease: vi.fn(() => { preparing.resolve(); return prepared.promise }),
+@@ -306,6 +309,7 @@ const harness = await vi.hoisted(async () => {
+       loginShell.mockReset().mockImplementation(base => readLoginShell(base))
+       updateDownload.mockReset().mockImplementation(async () => updateState)
+       updateInstall.mockReset().mockImplementation(async () => updateState)
++      installerUrl.mockReset().mockImplementation(installerAddress)
+       nativeTheme.removeAllListeners()
+       nativeTheme.themeSource = 'system'; nativeTheme.shouldUseDarkColors = false
+       preparing = deferred(); prepared = deferred(); hostStarted = deferred()
+@@ -397,6 +401,10 @@ vi.mock('../src/update-dialog.ts', () => ({ DesktopUpdateDialog: class {
+   readonly focus = harness.shellDialog.focus
+   dispose() {}
+ } }))
++vi.mock('../src/apemind-update.ts', async importOriginal => ({
++  ...await importOriginal<typeof import('../src/apemind-update.ts')>(),
++  ApeMindReleaseUpdater: class { readonly downloadUrl = harness.installerUrl },
++}))
+ vi.mock('../src/update-coordinator.ts', () => ({ DesktopUpdateCoordinator: class {
+   selectedChannel: 'nightly' | 'stable' | 'develop' = 'nightly'
+   revision = 0
+@@ -1162,7 +1170,7 @@ describe('desktop main startup', () => {
+     await vi.advanceTimersByTimeAsync(0)
+     harness.updateState = { phase: 'available', version: '1.0.1-nightly.1' }
+     await invoke(DESKTOP_IPC.updatesOpen, 'app')
+-    expect(harness.updateDownload).toHaveBeenCalledWith('1.0.1-nightly.1', 0)
++    expect(harness.openExternal).toHaveBeenCalledWith('https://downloads.example.com/apemind-desktop-1.0.1-nightly.1.dmg')
+     expect(testAuth.login).not.toHaveBeenCalled()
+   })
+ 
+@@ -2051,21 +2059,14 @@ describe('desktop main startup', () => {
+     await harness.quitCompleted.promise
+   })
+ 
+-  it('defers the downloaded-update confirmation until the hidden window is shown again', async () => {
++  it('opens the installer published by the ApeMind server instead of preparing an in-place installation', async () => {
+     await readyWorkspace()
+-    const window = harness.windows[0]!
+     harness.updateState = { phase: 'available', version: '1.0.1' }
+-    harness.updateDownload.mockImplementation(async () => { harness.updateState = { phase: 'ready', version: '1.0.1' }; return harness.updateState })
+-    window.close()
+-    window.visible = false
+-    const opened = invoke(DESKTOP_IPC.updatesOpen, 'app') as Promise<void>
+-    await vi.advanceTimersByTimeAsync(0)
+-    expect(harness.updateDownload).toHaveBeenCalledWith('1.0.1', 0)
++    await invoke(DESKTOP_IPC.updatesOpen, 'app')
++    expect(harness.installerUrl).toHaveBeenCalledWith('1.0.1')
++    expect(harness.openExternal).toHaveBeenCalledExactlyOnceWith('https://downloads.example.com/apemind-desktop-1.0.1.dmg')
++    expect(harness.updateDownload).not.toHaveBeenCalled()
+     expect(harness.updateInstall).not.toHaveBeenCalled()
+-    window.visible = true
+-    window.emit('show')
+-    await opened
+-    expect(harness.updateInstall).toHaveBeenCalledWith('1.0.1', 0)
+   })
+ 
+   it('waits for Platform view storage cleanup before an ordinary quit completes', async () => {
+@@ -2293,13 +2294,21 @@ describe('desktop main startup', () => {
+     expect(harness.updateDownload).not.toHaveBeenCalled()
+   })
+ 
+-  it('reports a stale download confirmation as a download failure', async () => {
++  it('opens nothing for a version that is no longer the checked release', async () => {
++    await readyForUpdate()
++    harness.updateCheck.mockResolvedValueOnce({ phase: 'available', version: '1.0.1-nightly.1' })
++    harness.installerUrl.mockReturnValueOnce(undefined)
++    await invoke(DESKTOP_IPC.updatesOpen, 'app')
++    expect(harness.openExternal).not.toHaveBeenCalled()
++  })
++
++  it('reports a failed browser handoff as a download failure', async () => {
+     await readyForUpdate()
+     harness.updateCheck.mockResolvedValueOnce({ phase: 'available', version: '1.0.1-nightly.1' })
+-    harness.updateDownload.mockRejectedValueOnce(new Error('desktop update: download confirmation is stale'))
++    harness.openExternal.mockRejectedValueOnce(new Error('no browser is available'))
+     await invoke(DESKTOP_IPC.updatesOpen, 'app')
+     expect(harness.dialog.showMessageBox).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'error',
+-      message: en.updateDownloadFailed, technicalDetails: 'desktop update: download confirmation is stale' }))
++      message: en.updateDownloadFailed, technicalDetails: 'no browser is available' }))
+   })
+ 
+   it('keeps policy failures silent while an ordinary update proceeds', async () => {
+@@ -2314,7 +2323,7 @@ describe('desktop main startup', () => {
+     await invoke(DESKTOP_IPC.updatesOpen, 'app')
+     const messages = harness.dialog.showMessageBox.mock.calls.map(call => (call.at(-1) as { message: string }).message)
+     expect(messages).not.toContain(en.mandatoryUnavailable)
+-    expect(harness.updateDownload).toHaveBeenCalledExactlyOnceWith('1.0.1-nightly.1', 0)
++    expect(harness.openExternal).toHaveBeenCalledExactlyOnceWith('https://downloads.example.com/apemind-desktop-1.0.1-nightly.1.dmg')
+   })
+ 
+   it('does not wait for a pending policy request before proceeding with an ordinary update', async () => {
+@@ -2328,7 +2337,7 @@ describe('desktop main startup', () => {
+       await invoke(DESKTOP_IPC.updatesOpen, 'app')
+     })
+     try {
+-      await vi.waitFor(() => { expect(harness.updateDownload).toHaveBeenCalledWith('1.0.1-nightly.1', 0) })
++      await vi.waitFor(() => { expect(harness.openExternal).toHaveBeenCalledWith('https://downloads.example.com/apemind-desktop-1.0.1-nightly.1.dmg') })
+     } finally {
+       policy.resolve(Response.json({ code: 500 }, { status: 503 }))
+       await operation
+@@ -2401,43 +2410,16 @@ describe('desktop main startup', () => {
+     expect(testAuth.login).not.toHaveBeenCalled()
+   })
+ 
+-  it('downloads on the first click and opens installation confirmation only after readiness', async () => {
++  it('opens the installer again on each click while the update stays available', async () => {
+     await readyForUpdate()
+     harness.updateState = { phase: 'available', version: '1.0.1-nightly.1' }
+-    const downloading = Promise.withResolvers<DesktopUpdateState>()
+-    const started = Promise.withResolvers<undefined>()
+-    harness.updateDownload.mockImplementationOnce(async (version) => {
+-      harness.updateState = { phase: 'downloading', version }
+-      started.resolve(undefined)
+-      return downloading.promise
+-    })
+-    const action = invoke(DESKTOP_IPC.updatesOpen, 'app')
+-    await started.promise
+-    const repeated = invoke(DESKTOP_IPC.updatesOpen, 'app')
+-    await repeated
+-    expect(harness.dialog.showMessageBox).toHaveBeenCalledWith(expect.objectContaining({
+-      message: en.updateDownloadInProgress, detail: en.updateDownloadDetail,
+-    }))
+-    harness.dialog.showMessageBox.mockClear()
+-    const checks = harness.updateCheck.mock.calls.length
+-    const check = applicationMenuItems().find(item => item.label === en.checkUpdatesMenu)!.click as () => void
+-    check()
+-    await vi.waitFor(() => { expect(harness.dialog.showMessageBox).toHaveBeenCalledWith(expect.objectContaining({
+-      message: en.updateDownloadInProgress, detail: en.updateDownloadDetail, buttons: [en.updateClose],
+-    })) })
+-    expect(harness.updateCheck).toHaveBeenCalledTimes(checks)
+-    harness.shellDialog.isOpen = true
+-    check()
+-    expect(harness.shellDialog.focus).toHaveBeenCalled()
+-    expect(harness.dialog.showMessageBox).toHaveBeenCalledOnce()
+-    harness.shellDialog.isOpen = false
+-    expect(harness.updateDownload).toHaveBeenCalledExactlyOnceWith('1.0.1-nightly.1', 0)
++    await invoke(DESKTOP_IPC.updatesOpen, 'app')
++    await invoke(DESKTOP_IPC.updatesOpen, 'app')
++    expect(harness.openExternal).toHaveBeenCalledTimes(2)
++    expect(harness.openExternal).toHaveBeenLastCalledWith('https://downloads.example.com/apemind-desktop-1.0.1-nightly.1.dmg')
++    expect(harness.updateState).toEqual({ phase: 'available', version: '1.0.1-nightly.1' })
++    expect(harness.updateDownload).not.toHaveBeenCalled()
+     expect(harness.updateInstall).not.toHaveBeenCalled()
+-    downloading.resolve({ phase: 'ready', version: '1.0.1-nightly.1' })
+-    await Promise.all([action, repeated])
+-    expect(harness.updateInstall).toHaveBeenCalledExactlyOnceWith('1.0.1-nightly.1', 0)
+-    await harness.updateCheck()
+-    expect(harness.updateInstall).toHaveBeenCalledOnce()
+   })
+ 
+   it.each(['downloading', 'verifying'] as const)('explains %s when checking from the menu without another update operation', async (phase) => {

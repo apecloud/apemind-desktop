@@ -328,6 +328,8 @@ jobs:
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
           PACKAGE_TARGET: ${{ matrix.target }}
+          # Desktop compares this tag with the release the ApeMind server publishes (APEMIND-1195).
+          APEMIND_DESKTOP_RELEASE_TAG: ${{ inputs.tag }}
         run: pnpm --filter @deepseek-ai/dsh-desktop run "$PACKAGE_TARGET"
 
       - name: Remove temporary macOS signing keychain

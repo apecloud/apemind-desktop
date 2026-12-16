@@ -29,6 +29,7 @@
 | `apps/desktop/scripts/package-target.ts`、`apps/desktop/scripts/apemind-cli-runtime.mjs` | 根据版本锁下载并校验 CLI，交给打包配置收录 | 防止产物缺少 CLI 或带入错误平台、错误版本的二进制。 |
 | `apps/desktop/resources/apemind-cli.lock.json` | 固定 CLI 版本、源码提交、平台制品与摘要 | 构建不依赖本机偶然存在的 CLI。 |
 | `apps/desktop/src/project-manager.ts` | 将 esbuild 加入运行时安装的 allowBuilds | 保证独立临时工作区可以安装原生依赖。 |
+| `apps/desktop/src/apemind-update.ts`、`apps/desktop/src/main.ts`、`apps/desktop/src/update-coordinator.ts`、`apps/desktop/scripts/electron-builder-config.mjs` | 「检查更新」改查 ApeMind 服务端 `/api/v2/public/desktop-release`（先当前登录的服务端，再 `https://apemind.ai`，可用 `APEMIND_DESKTOP_UPDATE_ORIGIN` 覆盖），按发布 tag（含 `+apemind.N`）比较，「下载更新」在浏览器打开本平台安装包；打包时 `APEMIND_DESKTOP_RELEASE_TAG` 写入 `apemindReleaseTag` | 上游更新器读 DeepSeek 下载源，ApeMind 安装包由服务端发布（APEMIND-1195）。 |
 
 桌面核心运行时随应用一起打包，运行目录由上游的运行时内容标识协调；无需维护 seed 安装和同版本核心包替换补丁。免签名试用包放在 `unsigned-artifacts`，不产生自动更新元数据或正式发布收据。
 
@@ -43,7 +44,7 @@ ApeMind 登录插件及其界面位于 `overlay/add-files/`，通过上游插件
 | macOS 签名身份 / Team ID | `DSH_DESKTOP_MACOS_SIGNING_IDENTITY` / `_TEAM_ID` |
 | Apple 公证凭据 | `APPLE_API_KEY` 三件套 / Apple ID 三件套 / `APPLE_KEYCHAIN_PROFILE` |
 | Windows 签名 | `DSH_DESKTOP_WINDOWS_*` 四项 |
-| 更新源 | `DSH_DESKTOP_AUTO_UPDATE_ENV` + `DOWNLOAD_*_ORIGIN` |
+| 上传/发布用的更新源 | `DSH_DESKTOP_AUTO_UPDATE_ENV` + `DOWNLOAD_*_ORIGIN`（客户端检查更新不再读它，见上表 APEMIND-1195） |
 
 ## 两个必须守住的边界
 
