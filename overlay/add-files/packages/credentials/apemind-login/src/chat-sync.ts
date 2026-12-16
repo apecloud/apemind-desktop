@@ -78,6 +78,8 @@ function failure(code: string, message: string): CliError { return new CliError(
  */
 export class ChatSync {
   private supportedCache: boolean | undefined
+  /** When a run last found the scheduled job already uploading (CLI `conflict`). */
+  private busyElsewhereAt = 0
   private enabled = false
   private running: Promise<void> | undefined
   private lastRun: ChatSyncRun | null = null
@@ -121,15 +123,18 @@ export class ChatSync {
   /**
    * Whether the bundled CLI has `apemind setup` and `kb push-task schedule`.
    * Older CLIs (v0.7.62 and earlier) reject `setup list`; Settings then hides
-   * the whole area. `setup list` reads local files only, so a failure is not
-   * a network blip and is remembered for the Host's lifetime.
+   * the whole area. A CLI answer (supported or a structured rejection) is
+   * remembered for the Host's lifetime; a timeout or a process that could not
+   * start (e.g. blocked once by antivirus) is asked again next time.
    */
   async supported(): Promise<boolean> {
     if (this.supportedCache !== undefined) return this.supportedCache
     try {
       const list = await this.call<SetupList>(['setup', 'list'])
       this.supportedCache = Array.isArray(list?.harnesses)
-    } catch {
+    } catch (error) {
+      const code = error instanceof CliError ? error.code : 'local_failure'
+      if (code === 'timeout' || code === 'cli_unavailable' || code === 'cancelled') return false
       this.supportedCache = false
     }
     return this.supportedCache
@@ -178,6 +183,8 @@ export class ChatSync {
       background: schedule.installed,
       backgroundInterval: schedule.interval || null,
       running: Boolean(this.running),
+      // The scheduled run holds the CLI lock for at most a few minutes; say so briefly.
+      busyElsewhere: !this.running && Date.now() - this.busyElsewhereAt < 60_000,
       lastRun: this.latestRun(schedule),
       agents,
     }
@@ -377,6 +384,7 @@ export class ChatSync {
           const code = error instanceof CliError ? error.code : 'local_failure'
           if (code === 'conflict') {
             // Another run (usually the scheduled one) is uploading; keep the previous outcome.
+            this.busyElsewhereAt = Date.now()
             return
           }
           // The task was removed (agent unchecked, knowledge base changed) after the list was read;

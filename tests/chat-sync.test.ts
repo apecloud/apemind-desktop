@@ -99,6 +99,17 @@ async function withSync(initial: Record<string, unknown>, run: (fixture: Fixture
 
 const ran = (calls: string[][], prefix: string[]): string[][] => calls.filter(call => prefix.every((part, index) => call[index] === part))
 
+test('a CLI that could not start is asked again instead of hiding the area for good', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'apemind-chat-sync-start-'))
+  const file = join(dir, 'apemind')
+  const sync = new ChatSync(new CliProcess(file), { preferencesFile: join(dir, 'prefs.json') })
+  try {
+    assert.equal(await sync.supported(), false)
+    await writeFile(file, `#!${process.execPath}\nprocess.stdout.write(JSON.stringify({type:'result',data:{harnesses:[],schedule_installed:false}})+'\\n')`, { mode: 0o700 })
+    assert.equal(await sync.supported(), true)
+  } finally { sync.dispose(); await rm(dir, { recursive: true, force: true }) }
+})
+
 test('a CLI without setup hides the area and makes no further calls', async () => {
   await withSync({ legacy: true }, async ({ sync, calls }) => {
     const state = await sync.state()
@@ -194,6 +205,7 @@ test('a failed run is kept for the status and never rejects; conflict means alre
     await sync.run('manual')
     view = await sync.state()
     // The previous outcome stays; a busy lock is not a new failure.
+    assert.equal(view.busyElsewhere, true)
     assert.equal(view.lastRun?.errorCode, 'network_unavailable')
   })
 })

@@ -117,6 +117,8 @@ export interface ChatSyncState {
   background: boolean
   backgroundInterval: string | null
   running: boolean
+  /** The last Desktop run just found a scheduled run already uploading. */
+  busyElsewhere?: boolean
   lastRun: ChatSyncRun | null
   agents: ChatSyncAgent[]
 }

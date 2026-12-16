@@ -27,7 +27,7 @@ Cursor 等编码 Agent 的聊天记录同步进知识库；在用户本机由系
 
 - Host 监听 Session 的 `turn/end`，对话安静 3 分钟后同步一次；另有按「同步间隔」运行的定时器。
 - 同一时间最多一次运行；再次触发会并入正在进行的运行。CLI 自己也有运行锁，定时任务正在上传时返回
-  `conflict`，Desktop 视为「正在同步」，不记为失败。
+  `conflict`，Desktop 视为「正在同步」，不记为失败，设置页短暂提示「系统定时同步正在进行」。
 - 每次运行 Desktop 和已勾选 Agent 的同步任务（不运行用户在终端里添加的其他目录任务），并传入
   `--log-file`，运行结果同样写进 CLI 的日志和 `schedule status`。
 - 失败（网络、登录失效等）不会打断对话，只显示在设置页状态里，下次触发时自动重试。
@@ -41,7 +41,8 @@ Desktop 内置的 `apemind` 技能指向随包 CLI 的 `apemind skills`，并补
 ## 兼容旧 CLI
 
 该区域依赖 `apemind setup` 与 `kb push-task schedule`（aperag-enterprise#9828）。Host 启动时执行一次
-`apemind setup list`：失败（v0.7.62 及更早的 CLI 没有这个命令）时整个区域隐藏，运行时同步也不启动。
+`apemind setup list`：CLI 明确拒绝（v0.7.62 及更早的 CLI 没有这个命令）时整个区域隐藏，运行时同步也不启动；
+超时或进程无法启动（例如首次启动被杀毒软件拦截）不会被记住，下次打开设置页时重新检测。
 随包 CLI 升级到包含该功能的版本后（更新 `overlay/apps/desktop/resources/apemind-cli.lock.json`），
 区域自动出现。
 

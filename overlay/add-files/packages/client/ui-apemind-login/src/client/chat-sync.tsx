@@ -37,8 +37,9 @@ function formatTime(value: string): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
 }
 
-function RunStatus({ t, run, running }: { t: Translate; run: ChatSyncRun | null; running: boolean }): ReactNode {
+function RunStatus({ t, run, running, busyElsewhere }: { t: Translate; run: ChatSyncRun | null; running: boolean; busyElsewhere?: boolean }): ReactNode {
   if (running) return <p className="apemind-chat-sync-status" role="status">{t('chatSyncRunning')}</p>
+  if (busyElsewhere) return <p className="apemind-chat-sync-status" role="status">{t('chatSyncBusyElsewhere')}</p>
   if (!run) return <p className="apemind-chat-sync-status apemind-muted" role="status">{t('chatSyncNever')}</p>
   const time = formatTime(run.at)
   if (!run.ok) {
@@ -156,7 +157,7 @@ export function ChatSyncPanel({ t, remote }: { t: Translate; remote: ChatSyncRem
           </select>
         </label>
         <div className="apemind-chat-sync-run">
-          <RunStatus t={t} run={state.lastRun} running={state.running} />
+          <RunStatus t={t} run={state.lastRun} running={state.running} busyElsewhere={state.busyElsewhere === true} />
           <button type="button" className="apemind-secondary" disabled={busy || state.running}
             onClick={() => { void apply(() => remote.chatSyncRunNow()) }}>{t('chatSyncNow')}</button>
         </div>
