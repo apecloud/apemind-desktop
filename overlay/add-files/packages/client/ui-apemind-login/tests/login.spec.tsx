@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import type { AccountState, OAuthAccountView } from '@deepseek-ai/dsh-apemind-login/types'
+import type { AccountState, ChatSyncState, OAuthAccountView } from '@deepseek-ai/dsh-apemind-login/types'
 import { LoginSection } from '../src/client/index.tsx'
 import type { LoginSectionProps } from '../src/client/index.tsx'
 import { createPlaintextStatus, PlaintextBadge, type PlaintextBadgeProps, type PlaintextStatus } from '../src/client/plaintext-status.tsx'
@@ -414,4 +414,95 @@ it('titles the ApeMind settings section with the server branding', async () => {
   } as unknown as LoginSectionProps
   render(<LoginSection {...props} />)
   expect(await screen.findByRole('heading', { name: 'Acme AI' })).toBeTruthy()
+})
+
+// ── Sync chats to knowledge base (APEMIND-1210) ─────────────────────────
+
+const syncOff: ChatSyncState = {
+  supported: true, enabled: false, knowledgeBase: null, workspace: null, interval: '1h',
+  background: false, backgroundInterval: null, running: false, lastRun: null,
+  agents: [{ id: 'claude-code', name: 'Claude Code', detected: true, supported: true, enabled: false }],
+}
+const syncBases = [
+  { id: 'kb-1', name: 'Agent logs', workspace: 'org-a', workspaceName: 'Team A' },
+  { id: 'kb-2', name: 'Notes', workspace: 'org-b', workspaceName: 'Team B' },
+]
+
+function syncRemote<T extends Record<string, unknown>>(sync: ChatSyncState, extra: T = {} as T) {
+  return {
+    state: vi.fn(async () => ({ ok: true as const, value: connected })),
+    chatSyncState: vi.fn(async () => ({ ok: true as const, value: sync })),
+    chatSyncKnowledgeBases: vi.fn(async () => ({ ok: true as const, value: syncBases })),
+    ...extra,
+  }
+}
+
+it('hides chat sync while signed out', async () => {
+  const remote = { ...syncRemote(syncOff), state: vi.fn(async () => ({ ok: true as const, value: { activeId: null, connections: [] } })) }
+  renderLogin(remote)
+  expect(await screen.findByRole('heading', { name: en.connectTitle })).toBeTruthy()
+  expect(screen.queryByText(en.chatSyncTitle)).toBeNull()
+  expect(remote.chatSyncState).not.toHaveBeenCalled()
+})
+
+it('hides chat sync when the bundled CLI does not support it', async () => {
+  const remote = syncRemote({ ...syncOff, supported: false, agents: [] })
+  renderLogin(remote)
+  expect(await screen.findByRole('heading', { name: en.connected })).toBeTruthy()
+  await waitFor(() => { expect(remote.chatSyncState).toHaveBeenCalled() })
+  expect(screen.queryByText(en.chatSyncTitle)).toBeNull()
+  expect(remote.chatSyncKnowledgeBases).not.toHaveBeenCalled()
+})
+
+it('turns chat sync on for the chosen knowledge base and warns about secrets', async () => {
+  const enabled: ChatSyncState = { ...syncOff, enabled: true, knowledgeBase: 'kb-2', workspace: 'org-b', running: true }
+  const remote = syncRemote(syncOff, {
+    chatSyncEnable: vi.fn(async () => ({ ok: true as const, value: enabled })),
+  })
+  renderLogin(remote)
+  expect(await screen.findByRole('heading', { name: en.chatSyncTitle })).toBeTruthy()
+  expect(screen.getByText(en.chatSyncSecretsWarning)).toBeTruthy()
+  const picker = screen.getByRole('combobox', { name: en.chatSyncKnowledgeBase })
+  await waitFor(() => { expect(screen.getByRole('option', { name: 'Notes · Team B' })).toBeTruthy() })
+  fireEvent.change(picker, { target: { value: JSON.stringify(['org-b', 'kb-2']) } })
+  fireEvent.click(screen.getByRole('switch', { name: en.chatSyncEnable }))
+  await waitFor(() => { expect(remote.chatSyncEnable).toHaveBeenCalledWith('kb-2', 'org-b') })
+  expect(await screen.findByText(en.chatSyncRunning)).toBeTruthy()
+  expect(screen.getByRole('checkbox', { name: en.chatSyncBackground })).toBeTruthy()
+  expect(screen.getByRole('checkbox', { name: 'Claude Code' })).toBeTruthy()
+})
+
+it('asks for a knowledge base before turning on and shows setup failures', async () => {
+  const remote = syncRemote(syncOff, {
+    chatSyncEnable: vi.fn(async () => ({
+      ok: false as const, error: { code: 'gateway/bad-request', message: 'raw', details: { cliCode: 'no_sessions' } },
+    })),
+  })
+  renderLogin(remote)
+  const toggle = await screen.findByRole('switch', { name: en.chatSyncEnable })
+  fireEvent.click(toggle)
+  expect((await screen.findByRole('alert')).textContent).toBe(en.chatSyncChooseKnowledgeBase)
+  expect(remote.chatSyncEnable).not.toHaveBeenCalled()
+  await waitFor(() => { expect(screen.getByRole('option', { name: 'Agent logs · Team A' })).toBeTruthy() })
+  fireEvent.change(screen.getByRole('combobox', { name: en.chatSyncKnowledgeBase }), { target: { value: JSON.stringify(['org-a', 'kb-1']) } })
+  fireEvent.click(toggle)
+  await waitFor(() => { expect(screen.getByRole('alert').textContent).toBe(en.chatSyncNoSessions) })
+})
+
+it('shows the last failed run in the status and syncs now on request', async () => {
+  const failed: ChatSyncState = {
+    ...syncOff, enabled: true, knowledgeBase: 'kb-1', workspace: 'org-a',
+    lastRun: { at: '2026-12-17T08:00:00Z', ok: false, trigger: 'auto', error: '网络不可用', errorCode: 'network_unavailable' },
+  }
+  const remote = syncRemote(failed, {
+    chatSyncRunNow: vi.fn(async () => ({ ok: true as const, value: { ...failed, running: true } })),
+    chatSyncSetAgent: vi.fn(async () => ({ ok: true as const, value: failed })),
+  })
+  renderLogin(remote)
+  expect(await screen.findByText(/网络不可用/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: en.chatSyncNow }))
+  await waitFor(() => { expect(remote.chatSyncRunNow).toHaveBeenCalled() })
+  expect(await screen.findByText(en.chatSyncRunning)).toBeTruthy()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Claude Code' }))
+  await waitFor(() => { expect(remote.chatSyncSetAgent).toHaveBeenCalledWith('claude-code', true) })
 })

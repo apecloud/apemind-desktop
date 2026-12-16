@@ -29,6 +29,7 @@ export function apply(ctx: Context): void {
       'Use JSON for automation and check both exit codes and structured errors. Never describe a partial result or first page as complete.',
       'Check account or workspace status when unclear. Do not switch identities to work around a permission error.',
       'Use the CLI preview and confirmation contract for writes, according to the user authorization already provided.',
+      'To sync chat logs or local folders to a knowledge base, use `apemind setup` and `apemind kb push-task`.',
       '`model serve` is managed by the Host. Never run it in an Agent conversation or display its private connection output.',
       '',
       'CLI capabilities are local support, not proof of server availability or authorization.',

@@ -77,5 +77,57 @@ export interface BrandingView {
   mark: string | null
 }
 
+/** Sync interval offered in Settings; each one the CLI scheduler accepts. */
+export type ChatSyncInterval = '15m' | '30m' | '1h' | '2h' | '6h' | '12h' | '24h'
+
+/** Another coding agent on this computer whose chats can sync into the same knowledge base. */
+export interface ChatSyncAgent {
+  id: string
+  name: string
+  detected: boolean
+  /** Whether the CLI can sync this agent's chat logs. */
+  supported: boolean
+  /** Whether a sync task for it is saved. */
+  enabled: boolean
+  note?: string
+}
+
+/** One sync run: Desktop's own (auto/manual) or the last one the CLI recorded (scheduled). */
+export interface ChatSyncRun {
+  at: string
+  ok: boolean
+  trigger: 'auto' | 'manual' | 'scheduled'
+  tasks?: number
+  uploaded?: number
+  updated?: number
+  failed?: number
+  failedTasks?: string[]
+  error: string | null
+  errorCode: string | null
+}
+
+/** Settings view of "Sync chats to knowledge base". `supported: false` hides the area. */
+export interface ChatSyncState {
+  supported: boolean
+  enabled: boolean
+  knowledgeBase: string | null
+  workspace: string | null
+  interval: ChatSyncInterval
+  /** Whether the OS scheduled job is installed (syncs while Desktop is closed). */
+  background: boolean
+  backgroundInterval: string | null
+  running: boolean
+  lastRun: ChatSyncRun | null
+  agents: ChatSyncAgent[]
+}
+
+export interface ChatSyncKnowledgeBase {
+  id: string
+  name: string
+  /** Workspace the knowledge base belongs to; null for an API key account (its only workspace). */
+  workspace: string | null
+  workspaceName: string | null
+}
+
 /** Runtime marker keeps the public ./types export resolvable in webworker packs. */
 export const APEMIND_LOGIN_TYPES = true

@@ -9,6 +9,7 @@ import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-cli
 import type { AccountState, AccountView, LoginProgress, ModelStatus, OAuthAccountView } from '@deepseek-ai/dsh-apemind-login/types'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import { zh, en, type LoginLocaleKey } from './locales.ts'
+import { ChatSyncPanel, type ChatSyncRemote } from './chat-sync.tsx'
 import { APEMIND_MARK_DATA_URI } from './brand-mark.ts'
 import { createPlaintextStatus, PlaintextBadge, type PlaintextBadgeInjected, type PlaintextStatus } from './plaintext-status.tsx'
 import {
@@ -557,11 +558,15 @@ export function LoginSection(props: LoginSectionProps): ReactNode {
           <WebLink t={t} href={webUrl(credentialAccount?.origin ?? origin)} />
         </section>
         : connectedAccount
-          ? <ConnectedPanel
-            t={t} account={connectedAccount} disabled={disabled} webHref={connectedWebHref} models={state.models}
-            onAuthorizeModels={oauth ? () => { void run(() => browserLogin(oauth.origin, oauth.id)) } : undefined}
-            onSignOut={oauth ? () => { void run(oauthLogout) } : () => { void run(() => disconnect(active!.id)) }}
-          />
+          ? <>
+            <ConnectedPanel
+              t={t} account={connectedAccount} disabled={disabled} webHref={connectedWebHref} models={state.models}
+              onAuthorizeModels={oauth ? () => { void run(() => browserLogin(oauth.origin, oauth.id)) } : undefined}
+              onSignOut={oauth ? () => { void run(oauthLogout) } : () => { void run(() => disconnect(active!.id)) }}
+            />
+            {/* Keyed by account, so signing in as someone else re-reads their sync state. */}
+            <ChatSyncPanel key={connectedAccount.id} t={t} remote={remote as unknown as ChatSyncRemote} />
+          </>
           : <SignedOutPanel
             t={t} disabled={disabled} webHref={webUrl(origin)} origin={origin} apiKey={apiKey} showKey={showKey}
             onApiKeyChange={setApiKey} onShowKeyChange={setShowKey} onConnect={() => { void run(connect) }}

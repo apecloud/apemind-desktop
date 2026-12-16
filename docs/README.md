@@ -3,6 +3,7 @@
 ## 维护文档
 
 - [开发运行手册](dev-runbook.md)：上游同步、构建、CLI 版本锁与本地运行。
+- [同步聊天记录到知识库](chat-sync.md)：设置 › ApeMind 一键同步 Desktop 与本机编码 Agent 的聊天记录，运行时自动同步与系统定时任务。
 - [品牌说明](branding.md)：品牌改动边界；逐文件范围以 `overlay/OVERLAY.md` 为准。
 - [系统凭据库后续事项](https://github.com/apecloud/apemind-desktop/issues/3)：当前允许 `0600` 凭据文件，系统凭据库接入尚未实现。
 
