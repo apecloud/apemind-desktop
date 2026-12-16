@@ -13,6 +13,23 @@
 # 变更清单（与 docs/branding.md 一致，改这里必须同步改那边）：
 
 patches:
+  - file: patches/29-apemind-server-update.patch
+    targets:
+      - target: apps/desktop/src/main.ts
+      - target: apps/desktop/src/update-coordinator.ts
+      - target: apps/desktop/src/locale.ts
+      - target: apps/desktop/scripts/electron-builder-config.mjs
+      - target: apps/desktop/tests/main-startup.spec.ts
+    reason: >
+      「检查更新」必须查 ApeMind 服务端发布的下载地址（APEMIND-1195）。上游更新器读 DeepSeek 下载源
+      （download.deepseek.com）上的 electron-updater feed；ApeMind 安装包由服务端
+      `GET /api/v2/public/desktop-release` 按平台发布。本补丁把上游更新协调器的 updater 换成
+      add-files 里的 ApeMindReleaseUpdater（先查当前登录的服务端，再查 https://apemind.ai），
+      新增 isNewer 参数按发布 tag（含 +apemind.N 构建号，semver 会忽略它）排序；「下载更新」改为在浏览器中
+      打开本平台安装包地址，由用户运行安装包完成更新，因此不再进入上游的就地安装流程；
+      更新说明文案同步改为浏览器下载；打包时把发布 tag 写入 package.json 的 apemindReleaseTag。
+      main-startup 测试中断言就地下载/安装的用例改为断言浏览器打开安装包地址。
+    upstream_logic_changed: true
   - file: patches/24-settings-open-section.patch
     targets:
       - target: packages/client/ui-settings/src/client/contract/slots.ts
@@ -322,6 +339,8 @@ derived:
 add-files:
   - target: apps/desktop/scripts/apemind-cli-runtime.mjs
   - target: apps/desktop/scripts/apemind-cli-runtime.d.mts
+  # 从 ApeMind 服务端读取桌面端发布信息并给出本平台安装包地址（APEMIND-1195，见 29 号补丁）。
+  - target: apps/desktop/src/apemind-update.ts
   - target: .agents/notes/implemented/ui/2026-09-14-apemind-login-ui.md
   # ApeMind 账户连接，凭据记录使用 apemind/connections。
   # 作为 workspace 包分发，因此 pnpm-lock.yaml 需在 sync 时**派生**（见 sync-upstream.sh 5 段）。
