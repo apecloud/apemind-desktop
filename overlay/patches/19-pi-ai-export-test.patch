@@ -1,0 +1,12 @@
+diff --git a/packages/llm/llm-pi-ai/tests/adapter.spec.ts b/packages/llm/llm-pi-ai/tests/adapter.spec.ts
+index 144e039a..7e255ccc 100644
+--- a/packages/llm/llm-pi-ai/tests/adapter.spec.ts
++++ b/packages/llm/llm-pi-ai/tests/adapter.spec.ts
+@@ -593,7 +593,6 @@ describe('PiAiAdapter provider routing', () => {
+ describe('provider profile lifecycle', () => {
+   it('keeps adapter helpers off the package root', () => {
+     for (const helper of [
+-      'resolveProfiles',
+       'toPiContext',
+       'toPiReplayState',
+       'toPiAssistant',

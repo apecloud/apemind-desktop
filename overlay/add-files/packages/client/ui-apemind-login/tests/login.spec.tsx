@@ -94,6 +94,23 @@ it('shows the signed-in account, Web shortcut, and sign out without account swit
   await waitFor(() => { expect(remote.oauthLogout).toHaveBeenCalledWith(account.id) })
 })
 
+it('shows ApeMind model availability and re-authorizes model use through browser sign-in', async () => {
+  let models: AccountState['models'] = { state: 'authorization_required', count: 0 }
+  const remote = {
+    state: vi.fn(async () => ({ ok: true as const, value: { ...connected, models } })),
+    startBrowserLogin: vi.fn(async () => {
+      models = { state: 'ready', count: 2 }
+      return { ok: true as const, value: account }
+    }),
+  }
+  renderLogin(remote)
+  expect(await screen.findByText(en.modelsAuthorizationRequired)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: en.modelsAuthorize }))
+  await waitFor(() => { expect(remote.startBrowserLogin).toHaveBeenCalledWith(account.origin, account.id) })
+  expect(await screen.findByText(en.modelsReady)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: en.modelsAuthorize })).toBeNull()
+})
+
 it('presents an API key connection as a connected account without account switching', async () => {
   const key = {
     id: 'key-a', origin: 'https://apemind.ai', userId: 'alice', username: 'Alice', verifiedAt: account.verifiedAt,

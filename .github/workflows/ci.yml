@@ -115,6 +115,13 @@ jobs:
       - name: 校验编译后 CLI 状态与连接边界
         run: node scripts/test-built-cli-controller.mjs "${RUNNER_TEMP}/dsh-desktop"
 
+      - name: 校验 ApeMind 模型注册、流式调用与账号/工作空间绑定
+        run: node scripts/test-built-models.mjs "${RUNNER_TEMP}/dsh-desktop"
+
+      - name: 校验 pi-ai profile 解析器导出（15/19 号补丁）
+        working-directory: ${{ runner.temp }}/dsh-desktop
+        run: pnpm exec vitest run packages/llm/llm-pi-ai/tests/adapter.spec.ts
+
       - name: 校验界面文案接入语言字典
         working-directory: ${{ runner.temp }}/dsh-desktop
         run: pnpm run verify-client-ui-i18n

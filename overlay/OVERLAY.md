@@ -48,6 +48,11 @@ patches:
     targets:
       - target: apps/desktop/src/main.ts
     reason: 原生 About 面板的 applicationName 也属于用户可见品牌，必须与菜单文案和应用名保持一致。
+  - file: patches/19-pi-ai-export-test.patch
+    targets:
+      - target: packages/llm/llm-pi-ai/tests/adapter.spec.ts
+    reason: 登录插件复用上游模型 profile 解析器的公开导出（15 号补丁）；同步调整上游“包根不导出辅助函数”的测试断言，避免把必要的导出当成回归。
+    upstream_logic_changed: false
   - file: patches/18-brand-test-expectations.patch
     targets:
       - target: apps/desktop/tests/main-startup.spec.ts
@@ -55,6 +60,14 @@ patches:
       - target: apps/desktop/tests/expected/application-menu-en-US.json
       - target: apps/desktop/tests/expected/application-menu-zh-CN.json
     reason: 品牌化会改变原生 About、菜单和 Windows 弹窗中的产品名；测试快照必须验证 ApeMind Desktop，避免旧品牌断言掩盖真实行为。
+  - file: patches/15-pi-ai-profile-resolver.patch
+    targets:
+      - target: packages/llm/llm-pi-ai/src/index.ts
+    reason: >
+      导出已存在的 profile 解析器 resolveProfiles，让 ApeMind 插件用上游原生 PiAiAdapter 注册
+      ApeMind 模型路由（APEMIND-1194）。插件自己持有 profile 与 CLI 临时凭据，不写入用户 llm-pi-ai 设置，
+      也不经过共享凭据存储；上游 piAiProviders.register 只能通过 apiKeyEnv 引用凭据，不适合只存在于 Host 内存的临时凭据。
+    upstream_logic_changed: false
   - file: patches/11-apemind-macos-artifact-name.patch
     targets:
       - target: apps/desktop/scripts/package-macos.ts
@@ -276,7 +289,7 @@ patches:
 #    一致——上游 release 的 DshFamily.verifyVersions 要求全部成员同版本，
 #    version 落后会在打包阶段直接失败（已在 alpha.2 同步时实际遇到）。
 #
-# 当前用途：ApeMind 账户连接插件。登录态使用短期 Access Token + 可轮换 Refresh Token；设置页只展示登录状态并提供 ApeMind Web 快捷入口，不读取或展示工作空间、知识库和模型。Agent 的数据操作由随桌面提供的 `apemind` CLI 独立完成。线上新账户默认没有个人空间，个人空间存在性由 CLI 与服务端合同决定，插件不能根据用户 ID 合成 `personal:<user_id>`。
+# 当前用途：ApeMind 账户连接插件。登录态使用短期 Access Token + 可轮换 Refresh Token；设置页展示登录状态、ApeMind 模型可用状态并提供 ApeMind Web 快捷入口，不读取或展示工作空间和知识库。Host 为当前 CLI 账户注册 ApeMind 模型路由（APEMIND-1194）：已选当前工作空间时只提供该空间，否则每个可用工作空间一组。Agent 的数据操作由随桌面提供的 `apemind` CLI 独立完成。线上新账户默认没有个人空间，个人空间存在性由 CLI 与服务端合同决定，插件不能根据用户 ID 合成 `personal:<user_id>`。
 # ── 派生文件：sync 时由脚本重新生成，不是我们手写的补丁 ────────────────
 # pnpm-lock.yaml 需随 add-files 的 workspace 包一起变化；
 # 我们存的是"派生规则"而不是 lock 内容本身（见 sync-upstream.sh 5 段）。
@@ -295,12 +308,21 @@ add-files:
   - target: packages/credentials/apemind-login/src/controller.ts
   - target: packages/credentials/apemind-login/src/cli-process.ts
   # Desktop 启动与 Agent 相同的 apemind CLI；不在插件内复制认证或业务 API。
-  # 设置页只提供登录状态、凭据恢复、退出/重连和 ApeMind Web 快捷入口，
-  # 不复制知识库、模型或 workspace 浏览能力；Host 也不注册模型桥接。
+  # 设置页提供登录状态、模型可用状态、凭据恢复、退出/重连和 ApeMind Web 快捷入口，
+  # 不复制知识库或 workspace 浏览能力。
   # 明文 HTTP 批准清单与 CLI 白名单传递：Desktop 自己的明文 opt-in 存储（非敏感），
   # 随每次 CLI 调用注入 APEMIND_INSECURE_HTTP_HOSTS；不回改 CLI 配置。
   - target: packages/credentials/apemind-login/src/plaintext.ts
   - target: packages/credentials/apemind-login/src/types.ts
+  # ApeMind 模型桥接（APEMIND-1194）：Host 为当前 CLI 账户启动隐藏命令
+  # `apemind model serve --account ID --workspace ID --format stream-json`（仅监听 127.0.0.1 的临时
+  # OpenAI 兼容入口），用 15 号补丁导出的 resolveProfiles + 上游 PiAiAdapter 注册 `apemind-<账户>-<空间>` 路由。
+  # CLI 已选当前工作空间时只提供该空间；未选时（多组织账户登录后的常见状态，Desktop 无空间选择器）
+  # 每个可用工作空间各一组、各一个桥接进程。临时凭据只留在 Host 内存，不经 Typert 返回、不落盘；
+  # 退出、切换账户或工作空间时撤销或重建路由。
+  # Desktop 登录额外申请 model.invoke（CLI 默认授权不含）；旧登录缺此授权时设置页提示重新授权。
+  - target: packages/credentials/apemind-login/src/model-bridge.ts
+  - target: packages/credentials/apemind-login/src/models.ts
   # ApeMind 设置分区，通过 remote.apemindAuth 操作 Host。
   - target: packages/client/ui-apemind-login/package.json
   - target: packages/client/ui-apemind-login/tsconfig.json

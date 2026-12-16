@@ -28,6 +28,17 @@ export interface AccountState {
    * acknowledged server in memory only, so a restart shows it once again.
    */
   plaintextWarningPending?: boolean
+  /** Whether the current account's ApeMind chat models are offered in the model selector. */
+  models?: ModelStatus
+}
+
+/**
+ * Availability of the current account's ApeMind chat models. `authorization_required`
+ * means the account must sign in again to grant model use.
+ */
+export interface ModelStatus {
+  state: 'pending' | 'ready' | 'empty' | 'signed_out' | 'authorization_required' | 'workspace_required' | 'unavailable'
+  count: number
 }
 
 export interface CredentialStatus {

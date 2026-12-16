@@ -6,7 +6,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-apemind-login/remote'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { AccountState, AccountView, LoginProgress, OAuthAccountView } from '@deepseek-ai/dsh-apemind-login/types'
+import type { AccountState, AccountView, LoginProgress, ModelStatus, OAuthAccountView } from '@deepseek-ai/dsh-apemind-login/types'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import { zh, en, type LoginLocaleKey } from './locales.ts'
 import { APEMIND_MARK_DATA_URI } from './brand-mark.ts'
@@ -198,11 +198,41 @@ function SignedOutPanel({ t, disabled, webHref, origin, apiKey, showKey, onApiKe
   </div>
 }
 
-function ConnectedPanel({ t, account, disabled, webHref, onSignOut }: {
+function modelStatusText(t: LoginSectionProps['t'], state: ModelStatus['state']): string | null {
+  switch (state) {
+    case 'ready': return t('modelsReady')
+    case 'empty': return t('modelsEmpty')
+    case 'authorization_required': return t('modelsAuthorizationRequired')
+    case 'workspace_required': return t('modelsWorkspaceRequired')
+    case 'unavailable': return t('modelsUnavailable')
+    case 'pending':
+    case 'signed_out': return null
+  }
+}
+
+function ModelStatusLine({ t, models, disabled, onAuthorize }: {
+  t: LoginSectionProps['t']
+  models: ModelStatus | undefined
+  disabled: boolean
+  onAuthorize: (() => void) | undefined
+}): ReactNode {
+  const text = models ? modelStatusText(t, models.state) : null
+  if (!models || !text) return null
+  return <p className="apemind-model-status" role="status">
+    {text}
+    {models.state === 'authorization_required' && onAuthorize && <> <button
+      type="button" className="apemind-link-action" disabled={disabled} onClick={onAuthorize}
+    >{t('modelsAuthorize')}</button></>}
+  </p>
+}
+
+function ConnectedPanel({ t, account, disabled, webHref, models, onAuthorizeModels, onSignOut }: {
   t: LoginSectionProps['t']
   account: ConnectedAccount
   disabled: boolean
   webHref: string
+  models: ModelStatus | undefined
+  onAuthorizeModels: (() => void) | undefined
   onSignOut: () => void
 }): ReactNode {
   const plaintext = Boolean(plaintextRemoteHost(account.origin))
@@ -216,6 +246,7 @@ function ConnectedPanel({ t, account, disabled, webHref, onSignOut }: {
     </div>
     <div className="apemind-connected-body">
       <p>{t('connectedDescription')}</p>
+      <ModelStatusLine t={t} models={models} disabled={disabled} onAuthorize={onAuthorizeModels} />
       <WebLink t={t} href={webHref} primary />
     </div>
     <div className="apemind-connected-actions">
@@ -487,7 +518,8 @@ export function LoginSection(props: LoginSectionProps): ReactNode {
         </section>
         : connectedAccount
           ? <ConnectedPanel
-            t={t} account={connectedAccount} disabled={disabled} webHref={connectedWebHref}
+            t={t} account={connectedAccount} disabled={disabled} webHref={connectedWebHref} models={state.models}
+            onAuthorizeModels={oauth ? () => { void run(() => browserLogin(oauth.origin, oauth.id)) } : undefined}
             onSignOut={oauth ? () => { void run(oauthLogout) } : () => { void run(() => disconnect(active!.id)) }}
           />
           : <SignedOutPanel
