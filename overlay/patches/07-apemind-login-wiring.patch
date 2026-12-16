@@ -67,12 +67,13 @@ diff --git a/packages/bundle/web-app/package.json b/packages/bundle/web-app/pack
 diff --git a/packages/experimental/liveshare/src/endpoint-classification.ts b/packages/experimental/liveshare/src/endpoint-classification.ts
 --- a/packages/experimental/liveshare/src/endpoint-classification.ts	2026-12-08 01:09:56.722088231 +0800
 +++ b/packages/experimental/liveshare/src/endpoint-classification.ts	2026-12-08 01:09:56.735509499 +0800
-@@ -115,6 +115,18 @@
+@@ -115,6 +115,19 @@
    'account/startSignIn': 'owner-only', // owner account and sign-in; the served page never reads it
    'account/watch': 'owner-only', // owner account and sign-in; the served page never reads it
    'account/watchExpiry': 'owner-only', // owner account and sign-in; the served page never reads it
 +  'apemindAuth/acknowledgePlaintextWarning': 'owner-only', // ApeMind account session; the served page never reads it
 +  'apemindAuth/approvePlaintextServer': 'owner-only', // ApeMind account session; the served page never reads it
++  'apemindAuth/branding': 'owner-only', // connected ApeMind server branding; the served page never reads it
 +  'apemindAuth/cancelBrowserLogin': 'owner-only', // ApeMind account session; the served page never reads it
 +  'apemindAuth/plaintextApproved': 'owner-only', // ApeMind account session; the served page never reads it
 +  'apemindAuth/connect': 'owner-only', // ApeMind account session; the served page never reads it

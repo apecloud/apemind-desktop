@@ -1,56 +1,42 @@
-diff --git a/packages/client/ui-brand-official/src/client/Brand.tsx b/packages/client/ui-brand-official/src/client/Brand.tsx
---- a/packages/client/ui-brand-official/src/client/Brand.tsx	2026-12-08 01:08:25.560528963 +0800
-+++ b/packages/client/ui-brand-official/src/client/Brand.tsx	2026-12-08 01:08:25.581178327 +0800
-@@ -1,4 +1,4 @@
--import { BrandWordmark, FishLogo } from '@deepseek-ai/dsh-client-ui-primitives/client'
-+import { FishLogo } from '@deepseek-ai/dsh-client-ui-primitives/client'
- import type { SidebarBrandMarkOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar/client'
- 
- /**
-@@ -15,5 +15,9 @@
-  * @returns the official name wordmark.
-  */
- export function OfficialBrandName() {
--  return <BrandWordmark includeMark={false} />
-+  return (
-+    <svg width="156" height="24" viewBox="26 0 156 24" role="img" aria-label={brandName}>
-+      <text x="26" y="18" fill="currentColor" fontSize="16" fontWeight="600">{brandName}</text>
-+    </svg>
-+  )
- }
 diff --git a/packages/client/ui-brand-official/src/client/index.ts b/packages/client/ui-brand-official/src/client/index.ts
---- a/packages/client/ui-brand-official/src/client/index.ts	2026-12-08 01:08:25.573558187 +0800
-+++ b/packages/client/ui-brand-official/src/client/index.ts	2026-12-08 01:08:25.589267305 +0800
-@@ -1,24 +1,21 @@
+index 4d6ee21..1ea65e2 100644
+--- a/packages/client/ui-brand-official/src/client/index.ts
++++ b/packages/client/ui-brand-official/src/client/index.ts
+@@ -1,27 +1,15 @@
 -/** Official DeepSeek Harness occupants: the profile-gated sidebar brand slots and the home whale frame layer. */
-+/** ApeMind Desktop sidebar brand occupants. */
++/**
++ * ApeMind Desktop: the upstream official occupants (DeepSeek whale artwork in
++ * the sidebar brand slots and the home frame) stay unregistered.
++ */
  import type { Context as ClientContext } from '@deepseek-ai/cordis'
- import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
- import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
+-import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+-import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 -import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 -import { PixelWhale } from './home-whale/PixelWhale.tsx'
- import { OfficialBrandMark, OfficialBrandName } from './Brand.tsx'
+-import { OfficialBrandMark, OfficialBrandName } from './Brand.tsx'
  
 -/** Required services: the UI slot registry, and `theme`, whose owner publishes the `useTheme` prop the whale reads. */
 -export const inject = ['slots', 'theme']
-+/** Required service: the UI slot registry. */
++/** Required service: the UI slot registry (kept so the plugin loads in the same order). */
 +export const inject = ['slots']
  
  /**
 - * Fill official sidebar artwork and frame the blank home with the whale decoration.
-+ * Fill the sidebar brand slots.
-  * @param ctx - Client root context.
+- * @param ctx - Client root context.
++ * Register nothing. The ApeMind login plugin owns the brand slots (sidebar
++ * mark and name, home mark) and follows the connected server's branding.
++ * @param _ctx - Client root context.
   */
- export function apply(ctx: ClientContext): void {
+-export function apply(ctx: ClientContext): void {
 -  ctx.slots.inject('conversation.hero.frame', () => ctx.slots.register({
 -    name: 'conversation.hero.frame',
 -    id: 'pixel-whale',
 -  }, PixelWhale))
 -  if (process.env.DSH_CLIENT_BUILD_PROFILE !== 'official') return
-+  // ApeMind: 上游只在 'official' profile 下注册。我们的客户端构建没有设该 profile，
-+  // 所以这里额外接受一个 profile 值；未设 profile 时仍保持上游行为不变。
-+  const profile = process.env.DSH_CLIENT_BUILD_PROFILE
-+  if (profile !== 'official' && profile !== 'apemind') return
-   ctx.slots.inject('sidebar.brand.mark', () =>
-     ctx.slots.inject('sidebar.brand.name', function* () {
-       yield ctx.slots.register({ name: 'sidebar.brand.mark' }, OfficialBrandMark)
+-  ctx.slots.inject('sidebar.brand.mark', () =>
+-    ctx.slots.inject('sidebar.brand.name', function* () {
+-      yield ctx.slots.register({ name: 'sidebar.brand.mark' }, OfficialBrandMark)
+-      yield ctx.slots.register({ name: 'sidebar.brand.name' }, OfficialBrandName)
+-    }))
+-}
++export function apply(_ctx: ClientContext): void {}

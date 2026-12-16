@@ -2,17 +2,21 @@ import { Context } from '@deepseek-ai/cordis'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import { loadBranding } from './branding.ts'
 import { CliError, CliProcess } from './cli-process.ts'
 import {
   approvePlaintextHost, plaintextCliEnv, plaintextHostApproved, plaintextRemoteHost, validPlaintextHost,
 } from './plaintext.ts'
 import type {
-  AccountState, AccountView, CredentialStatus, LoginProgress, OAuthAccountView,
+  AccountState, AccountView, BrandingView, CredentialStatus, LoginProgress, OAuthAccountView,
 } from './types.ts'
 
 declare module '@deepseek-ai/cordis' {
   interface Context { authorizationController: AuthorizationController }
 }
+
+/** Branding changes rarely; re-read it at most this often per server. */
+const BRANDING_TTL_MS = 10 * 60 * 1000
 
 type CliConnection = {
   id: string
@@ -45,6 +49,9 @@ export class AuthorizationController extends TypertRemoteService {
    * restart instead of being silenced for good.
    */
   private readonly plaintextAcknowledged = new Set<string>()
+  /** Last branding read per server; public data, kept in memory only. */
+  private brandingCache: { readonly at: number, readonly value: BrandingView } | undefined
+  private brandingLoad: { readonly server: string, readonly promise: Promise<BrandingView> } | undefined
 
   constructor(ctx: Context) { super(ctx, 'authorizationController', { namespace: 'apemindAuth' }) }
 
@@ -139,6 +146,34 @@ export class AuthorizationController extends TypertRemoteService {
       loginProgress: this.loginProgress,
       plaintextServer,
       plaintextWarningPending: plaintextServer !== null && !this.plaintextAcknowledged.has(plaintextServer),
+    }
+  }
+
+  /**
+   * Public branding of the server the saved account belongs to, so Desktop
+   * shows the platform name and compact logo the server is configured with
+   * (APEMIND-1187). Signed out, there is no server and the ApeMind defaults
+   * apply. A failed read keeps the last branding of the same server.
+   */
+  @Remote
+  async branding(): Promise<BrandingView | null> {
+    const server = (await this.snapshot()).account?.server
+    if (!server) return null
+    const cached = this.brandingCache
+    if (cached?.value.server === server && Date.now() - cached.at < BRANDING_TTL_MS) return cached.value
+    let load = this.brandingLoad
+    if (load?.server !== server) {
+      const promise: Promise<BrandingView> = loadBranding(server).finally(() => {
+        if (this.brandingLoad?.promise === promise) this.brandingLoad = undefined
+      })
+      load = this.brandingLoad = { server, promise }
+    }
+    try {
+      const value = await load.promise
+      this.brandingCache = { at: Date.now(), value }
+      return value
+    } catch {
+      return cached?.value.server === server ? cached.value : { server, title: null, mark: null }
     }
   }
 

@@ -82,10 +82,12 @@ if [[ -d "${PATCH_DIR}" ]]; then
   done < <(find "${PATCH_DIR}" -maxdepth 1 -type f -name '*.patch' | sort)
 fi
 
-# ── 3b. 应用资源文件（图标等，非上游逻辑）───────────────────────────
+# ── 3b. 应用资源文件（图标、安装器品牌图等二进制资产，非上游逻辑）──────
 # 只拷 OVERLAY.md 里 resources: 声明的文件。不逐文件登记就不拷——
-# 这是“哪些文件能进构建树”的单一事实源。
-RES_DIR="${OVERLAY_DIR}/apps/desktop/resources"
+# 这是“哪些文件能进构建树”的单一事实源。overlay/apps/<path> 原样落到上游
+# apps/<path>：既可新增资源，也可替换上游同路径的品牌图（图标、安装器图片），
+# 二进制资产无法用文本补丁表达，替换后由 OVERLAY.md 登记理由。
+RES_DIR="${OVERLAY_DIR}/apps"
 if [[ -d "${RES_DIR}" ]]; then
   echo "==> 应用 overlay 资源"
   while IFS= read -r rel; do
@@ -96,9 +98,9 @@ if [[ -d "${RES_DIR}" ]]; then
       exit 1
     fi
     mkdir -p "$(dirname "${WORK_DIR}/${rel}")"
-    cp "${RES_DIR}/${rel#apps/desktop/resources/}" "${WORK_DIR}/${rel}"
+    cp "${RES_DIR}/${rel#apps/}" "${WORK_DIR}/${rel}"
     echo "    resource -> ${rel}"
-  done < <(cd "${RES_DIR}" && find . -type f -print | sed 's|^\./||' | sort | sed 's|^|apps/desktop/resources/|')
+  done < <(cd "${RES_DIR}" && find . -type f -print | sed 's|^\./||' | sort | sed 's|^|apps/|')
 fi
 
 # ── 3c. 应用 add-files（我们自己新增的源码文件）─────────────────────

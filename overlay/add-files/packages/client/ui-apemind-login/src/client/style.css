@@ -179,3 +179,29 @@ body[data-ds-dark-theme] .apemind-plaintext-footer {
   .apemind-connected-status span { font-size: .7rem; }
 }
 @media (prefers-reduced-motion: reduce) { .apemind-spinner { animation: none; } }
+
+/* Server-branded brand occupants (APEMIND-1187): sidebar mark and name, home mark. */
+.apemind-brand-mark,
+.apemind-brand-logo { display: block; flex: none; object-fit: contain; }
+.apemind-brand-initials {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 1.5px solid currentColor;
+  border-radius: 22%;
+  font-weight: 650;
+  line-height: 1;
+}
+.apemind-brand-name {
+  display: block;
+  max-width: 156px;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.apemind-heading-brand { display: flex; align-items: center; justify-content: center; }
