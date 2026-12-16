@@ -30,6 +30,14 @@ upstream.lock  ──►  checkout 上游锁定 commit  ──►  应用 overla
 
 文档入口与工作空间行为约定见 [docs](docs/README.md)。
 
+### 同步聊天记录到知识库
+
+登录后在 设置 › ApeMind 选择一个知识库并打开开关，Desktop 的对话就会按轮次解析、自动上传到知识库，
+之后可以检索和引用；还可以一并同步本机 Claude Code、Codex、Cursor 等编码 Agent 的聊天记录，
+并在 Desktop 关闭时由系统定时任务继续同步（不常驻）。全部操作由随包 `apemind` CLI 完成
+（`apemind setup`、`apemind kb push-task`），随包 CLI 不支持时该区域自动隐藏。
+详见 [docs/chat-sync.md](docs/chat-sync.md)。
+
 | 项 | 状态 |
 |---|---|
 | 仓骨架 / `upstream.lock` / overlay 机制 | ✅ 已建并实测（`sync-upstream.sh` 跑通） |

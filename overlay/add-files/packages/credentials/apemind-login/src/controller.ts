@@ -3,14 +3,17 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { loadBranding } from './branding.ts'
+import { ChatSync } from './chat-sync.ts'
 import { CliError, CliProcess } from './cli-process.ts'
 import type {} from './models.ts'
 import {
   approvePlaintextHost, plaintextCliEnv, plaintextHostApproved, plaintextRemoteHost, validPlaintextHost,
 } from './plaintext.ts'
 import type {
-  AccountState, AccountView, BrandingView, CredentialStatus, LoginProgress, OAuthAccountView,
+  AccountState, AccountView, BrandingView, ChatSyncInterval, ChatSyncKnowledgeBase, ChatSyncState,
+  CredentialStatus, LoginProgress, OAuthAccountView,
 } from './types.ts'
+import type {} from '@deepseek-ai/dsh-session'
 
 declare module '@deepseek-ai/cordis' {
   interface Context { authorizationController: AuthorizationController }
@@ -54,7 +57,34 @@ export class AuthorizationController extends TypertRemoteService {
   private brandingCache: { readonly at: number, readonly value: BrandingView } | undefined
   private brandingLoad: { readonly server: string, readonly promise: Promise<BrandingView> } | undefined
 
-  constructor(ctx: Context) { super(ctx, 'authorizationController', { namespace: 'apemindAuth' }) }
+  /** Chat sync to a knowledge base, through the same bundled CLI (APEMIND-1210). */
+  private readonly chatSync: ChatSync
+
+  constructor(ctx: Context) {
+    super(ctx, 'authorizationController', { namespace: 'apemindAuth' })
+    this.chatSync = new ChatSync(this.cli, {
+      env: plaintextCliEnv,
+      warn: message => { ctx.logger.warn(message) },
+    })
+    // Sync a few minutes after a conversation Turn ends; never interrupts the conversation.
+    ctx.on('session/event', (_session, event) => {
+      if (event.type === 'turn/end') this.chatSync.turnEnded()
+    })
+    void this.chatSync.start()
+    ctx.effect(() => () => { this.chatSync.dispose() }, 'apemind-login: chat sync timers')
+  }
+
+  /** Map a CLI failure to a Remote error that keeps the CLI code for localized recovery. */
+  private async remote<T>(operation: () => Promise<T>): Promise<T> {
+    try { return await operation() } catch (error) {
+      if (error instanceof RemoteError) throw error
+      if (error instanceof CliError) {
+        const code = error.code === 'cancelled' ? 'gateway/cancelled' : 'gateway/bad-request'
+        throw new RemoteError(code, error.message, { cliCode: error.code, exitCode: error.exitCode })
+      }
+      throw new RemoteError('gateway/bad-request', '本地 ApeMind 操作失败，请重试。', {})
+    }
+  }
 
   /** Re-read the account after it changed so the model selector follows it. */
   private async refreshModels(): Promise<void> {
@@ -290,6 +320,43 @@ export class AuthorizationController extends TypertRemoteService {
     await this.run<CliConnection>(['auth', 'connect', '--server', origin, '--api-key-stdin'], { input: apiKey })
     await this.refreshModels()
     return this.state()
+  }
+
+  /** "Sync chats to knowledge base" state; `supported: false` when the bundled CLI predates it. */
+  @Remote async chatSyncState(): Promise<ChatSyncState> {
+    return this.remote(() => this.chatSync.state())
+  }
+
+  @Remote async chatSyncKnowledgeBases(): Promise<ChatSyncKnowledgeBase[]> {
+    return this.remote(() => this.chatSync.knowledgeBases())
+  }
+
+  @Remote async chatSyncEnable(knowledgeBase: string, workspace: string | null): Promise<ChatSyncState> {
+    const state = await this.remote(() => this.chatSync.enable(knowledgeBase, workspace))
+    this.chatSync.startRun()
+    return { ...state, running: true }
+  }
+
+  @Remote async chatSyncDisable(): Promise<ChatSyncState> {
+    return this.remote(() => this.chatSync.disable())
+  }
+
+  @Remote async chatSyncSetAgent(agent: string, enabled: boolean): Promise<ChatSyncState> {
+    return this.remote(() => this.chatSync.setAgent(agent, enabled))
+  }
+
+  @Remote async chatSyncSetBackground(enabled: boolean): Promise<ChatSyncState> {
+    return this.remote(() => this.chatSync.setBackground(enabled))
+  }
+
+  @Remote async chatSyncSetInterval(interval: ChatSyncInterval): Promise<ChatSyncState> {
+    return this.remote(() => this.chatSync.setInterval(interval))
+  }
+
+  /** Start a sync now and return at once; Settings polls the state while it runs. */
+  @Remote async chatSyncRunNow(): Promise<ChatSyncState> {
+    this.chatSync.startRun()
+    return this.remote(() => this.chatSync.state())
   }
 
   @Remote async disconnect(id: string): Promise<AccountState> {

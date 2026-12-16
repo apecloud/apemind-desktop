@@ -205,3 +205,13 @@ body[data-ds-dark-theme] .apemind-plaintext-footer {
   text-overflow: ellipsis;
 }
 .apemind-heading-brand { display: flex; align-items: center; justify-content: center; }
+
+/* Sync chats to knowledge base (APEMIND-1210). */
+.apemind-chat-sync label:not(.apemind-checkbox) { display: grid; gap: 6px; font-size: .9rem; }
+.apemind-chat-sync select { padding: 8px 10px; border: 1px solid var(--apemind-input); border-radius: var(--apemind-radius); background: Canvas; color: CanvasText; }
+.apemind-chat-sync-warning { padding: 9px 12px; color: var(--apemind-attention); background: var(--apemind-attention-soft); border: 1px solid var(--apemind-attention-muted); border-radius: 10px; font-size: .84rem; }
+.apemind-chat-sync-run { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.apemind-chat-sync-status { font-size: .88rem; }
+.apemind-chat-sync-failed { color: var(--apemind-danger); }
+.apemind-chat-sync-agents { display: grid; gap: 8px; margin: 0; padding: 12px 14px; border: 1px solid var(--apemind-border); border-radius: var(--apemind-radius); }
+.apemind-chat-sync-agents legend { padding: 0 4px; font-weight: 600; font-size: .9rem; }

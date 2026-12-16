@@ -165,7 +165,7 @@ patches:
       否则前端拿不到 `remote.apemindAuth`；同理 web-app roster 要注册设置分区。
       上游 liveshare 对全部 RemoteEndpoint 做穷举分级，apemindAuth/* 为账号会话
       操作一律 `owner-only`（与 account/* 同级，分享页永不可见；含读取已连接服务端
-      品牌的 apemindAuth/branding），
+      品牌的 apemindAuth/branding 与聊天记录同步 apemindAuth/chatSync*），
       tsconfig.client 要引用新前端包。三条缺一即白屏/卡 pending。
     note: 全部是"新增行"，未修改任何上游既有行。
 
@@ -342,7 +342,7 @@ patches:
 #    一致——上游 release 的 DshFamily.verifyVersions 要求全部成员同版本，
 #    version 落后会在打包阶段直接失败（已在 alpha.2 同步时实际遇到）。
 #
-# 当前用途：ApeMind 账户连接插件。登录态使用短期 Access Token + 可轮换 Refresh Token；设置页展示登录状态、ApeMind 模型可用状态并提供 ApeMind Web 快捷入口，不读取或展示工作空间和知识库。Host 为当前 CLI 账户注册 ApeMind 模型路由（APEMIND-1194）：已选当前工作空间时只提供该空间，否则每个可用工作空间一组。Agent 的数据操作由随桌面提供的 `apemind` CLI 独立完成。线上新账户默认没有个人空间，个人空间存在性由 CLI 与服务端合同决定，插件不能根据用户 ID 合成 `personal:<user_id>`。
+# 当前用途：ApeMind 账户连接插件。登录态使用短期 Access Token + 可轮换 Refresh Token；设置页展示登录状态、ApeMind 模型可用状态并提供 ApeMind Web 快捷入口；除「同步聊天记录到知识库」的知识库选择（APEMIND-1210）外，不读取或展示工作空间和知识库。Host 为当前 CLI 账户注册 ApeMind 模型路由（APEMIND-1194）：已选当前工作空间时只提供该空间，否则每个可用工作空间一组。Agent 的数据操作由随桌面提供的 `apemind` CLI 独立完成。线上新账户默认没有个人空间，个人空间存在性由 CLI 与服务端合同决定，插件不能根据用户 ID 合成 `personal:<user_id>`。
 # ── 派生文件：sync 时由脚本重新生成，不是我们手写的补丁 ────────────────
 # pnpm-lock.yaml 需随 add-files 的 workspace 包一起变化；
 # 我们存的是"派生规则"而不是 lock 内容本身（见 sync-upstream.sh 5 段）。
@@ -380,6 +380,13 @@ add-files:
   # Desktop 登录额外申请 model.invoke（CLI 默认授权不含）；旧登录缺此授权时设置页提示重新授权。
   - target: packages/credentials/apemind-login/src/model-bridge.ts
   - target: packages/credentials/apemind-login/src/models.ts
+  # 聊天记录同步到知识库（APEMIND-1210）：Host 只调用随包 CLI——`apemind setup apemind-desktop --kb`
+  # 保存 push 任务、`kb push-task run` 上传、`kb push-task schedule install|uninstall` 安装系统定时任务
+  # （Desktop 关闭时也同步）。Desktop 运行时监听 Session 的 turn/end，防抖几分钟后同步，并按用户选择的
+  # 间隔定时同步；同一时间最多一次运行，CLI 运行锁返回 conflict 视为"正在同步"。失败不打断对话，只显示在
+  # 设置页。CLI 没有 `setup list`（v0.7.62 及更早）时整个区域隐藏。同步间隔存于 CLI 配置目录的
+  # desktop-chat-sync.json（非敏感）。
+  - target: packages/credentials/apemind-login/src/chat-sync.ts
   # ApeMind 设置分区，通过 remote.apemindAuth 操作 Host。
   - target: packages/client/ui-apemind-login/package.json
   - target: packages/client/ui-apemind-login/tsconfig.json
@@ -392,6 +399,8 @@ add-files:
   - target: packages/client/ui-apemind-login/src/client/plaintext-status.tsx
   - target: packages/client/ui-apemind-login/src/client/brand-mark.ts
   - target: packages/client/ui-apemind-login/src/client/locales.ts
+  # 设置 › ApeMind 的「同步聊天记录到知识库」区域（APEMIND-1210），仅登录且 CLI 支持时显示。
+  - target: packages/client/ui-apemind-login/src/client/chat-sync.tsx
   # 服务端品牌：侧栏 mark / name 与首页 hero mark 跟随已连接服务端的 /admin/branding
   #（settings.js 部署默认 + /api/v2/branding 保存值），未登录或服务端未定制时显示 ApeMind。
   - target: packages/client/ui-apemind-login/src/client/branding.tsx
