@@ -12,6 +12,10 @@ const callsFile = join(temp, 'calls.jsonl')
 const binary = join(temp, 'apemind')
 const original = process.env.APEMIND_CLI_BIN
 const KEY = 'a'.repeat(64)
+const release = join(temp, 'release-list')
+const rejections = []
+const onRejection = error => { rejections.push(error) }
+process.on('unhandledRejection', onRejection)
 let ctx
 try {
   const state = { account: 'account-a', workspace: 'team-a', scope: 'profile model.read model.invoke', loggedIn: true, empty: false }
@@ -29,10 +33,12 @@ const account={id:state.account,kind:'oauth',server:'https://apemind.test',user_
 if(args[0]==='auth'&&args[1]==='status') emit('result',state.loggedIn?{logged_in:true,account,credential_available:true}:{logged_in:false,account:null});
 else if(args[0]==='model'&&args[1]==='list'){
   log({command:'list',account:option('--account'),workspace:option('--workspace')});
+  if(state.holdList) while(!fs.existsSync(${JSON.stringify(release)})) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,20);
+  if(state.nullItems){emit('result',{items:null});process.exit(0);}
   emit('result',{items:state.empty?[]:[{id:'mdl-'+option('--workspace'),name:'Shared model',source:{kind:'public',id:'public',name:'ApeMind'},context_window:32768,max_output_tokens:4096,supports_vision:false,supports_tool_calling:true}]});
 } else if(args[0]==='model'&&args[1]==='serve'){
  const pinned={account:option('--account'),workspace:option('--workspace')};
- log({command:'serve',...pinned});
+ log({command:'serve',...pinned,pid:process.pid});
  const server=http.createServer((req,res)=>{
   let body='';req.on('data',chunk=>body+=chunk);req.on('end',()=>{
    if(req.headers.authorization!=='Bearer ${KEY}'||req.url!=='/v1/chat/completions'){res.writeHead(401);res.end();return;}
@@ -98,6 +104,31 @@ else if(args[0]==='model'&&args[1]==='list'){
   assert.ok((await calls()).filter(call => call.command !== 'chat').every(call => call.account === 'account-a' && call.workspace))
   assert.ok(!JSON.stringify(models.state()).includes(KEY))
 
+  // A bridge that exits while a forced refresh lists its catalog is replaced, not re-published as a dead route.
+  state.workspace = 'team-a'; state.holdList = true; await save()
+  const serving = (await calls()).filter(call => call.command === 'serve' && call.workspace === 'team-a').at(-1)
+  const listed = async () => (await calls()).filter(call => call.command === 'list').length
+  const before = await listed()
+  const forced = models.refresh(true)
+  while (await listed() === before) await new Promise(r => setTimeout(r, 20))
+  process.kill(serving.pid, 'SIGKILL')
+  await new Promise(r => setTimeout(r, 200))
+  await writeFile(release, '')
+  await forced
+  state.holdList = false; await save()
+  const replaced = (await calls()).filter(call => call.command === 'serve' && call.workspace === 'team-a').at(-1)
+  assert.notEqual(replaced.pid, serving.pid)
+  await chat('apemind-account-a-team-a', 'mdl-team-a')
+
+  // A malformed catalog withdraws the routes instead of rejecting into a fire-and-forget caller (fatal in the Host).
+  state.nullItems = true; await save()
+  await models.refresh(true)
+  assert.equal(models.state().state, 'unavailable')
+  assert.deepEqual(ctx.llm.listProviders(), [])
+  await new Promise(r => setTimeout(r, 50))
+  assert.deepEqual(rejections, [])
+  state.nullItems = false; await save()
+
   // A login without the model grant offers no models and asks for re-authorization.
   state.scope = 'profile model.read'; await save()
   await models.refresh(true)
@@ -127,6 +158,7 @@ else if(args[0]==='model'&&args[1]==='list'){
   assert.deepEqual(ctx.llm.listProviders(), [])
   console.log('PASS: compiled DSH adapter streams through the Host-owned CLI bridge pinned to the current account and each offered workspace, and withdraws routes on missing grants, empty catalogs, account switches, sign-out, and a missing CLI.')
 } finally {
+  process.off('unhandledRejection', onRejection)
   await ctx?.fiber.dispose()
   if (original === undefined) delete process.env.APEMIND_CLI_BIN
   else process.env.APEMIND_CLI_BIN = original

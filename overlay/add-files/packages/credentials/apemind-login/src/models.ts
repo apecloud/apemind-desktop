@@ -135,7 +135,12 @@ export class ApeMindModels extends Service {
   refresh(force: boolean = false): Promise<void> {
     if (this.disposed) return Promise.resolve()
     if (this.pending && !force) return this.pending
-    const next = (this.pending ?? Promise.resolve()).then(() => this.disposed ? undefined : this.sync(force))
+    // Never rejects: callers fire and forget, and the Host exits on any unhandled rejection.
+    const next = (this.pending ?? Promise.resolve()).then(() => this.disposed ? undefined : this.sync(force)).catch((error: unknown) => {
+      if (this.disposed) return
+      this.ctx.logger.warn(`apemind-models: refresh failed: ${error instanceof Error ? error.message : String(error)}`)
+      try { this.withdraw({ state: 'unavailable', count: 0 }) } catch { /* Next refresh retries. */ }
+    })
     this.pending = next
     void next.finally(() => { if (this.pending === next) this.pending = undefined })
     return next
@@ -235,7 +240,12 @@ export class ApeMindModels extends Service {
       }
       if (this.disposed) return
       if (models.length === 0) { this.drop(workspace.id); continue }
-      if (cached) { this.entries.set(workspace.id, { ...cached, account, workspace, models, listedAt: Date.now() }); continue }
+      // Reuse the bridge only if it is still the live one: it may have exited
+      // (and been dropped) while the catalog was being listed.
+      if (cached && this.entries.get(workspace.id)?.bridge === cached.bridge) {
+        this.entries.set(workspace.id, { ...cached, account, workspace, models, listedAt: Date.now() })
+        continue
+      }
       let bridge: ModelBridge
       try {
         bridge = await startModelBridge(this.cli, account.id, workspace.id, env, () => {
