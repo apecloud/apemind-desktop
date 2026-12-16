@@ -102,8 +102,16 @@ test('rejects plaintext cross-origin logos, non-image answers and oversized imag
   }
 })
 
-test('an unreachable server keeps the ApeMind defaults instead of failing', async () => {
+test('an unreachable server rejects so the caller keeps its last branding; a non-http address keeps the defaults', async () => {
   const fetcher = (async () => { throw new TypeError('fetch failed') }) as typeof fetch
-  assert.deepEqual(await loadBranding('https://down.example.com', fetcher), { server: 'https://down.example.com', title: null, mark: null })
+  await assert.rejects(loadBranding('https://down.example.com', fetcher))
   assert.deepEqual(await loadBranding('ftp://x', fetcher), { server: 'ftp://x', title: null, mark: null })
+})
+
+test('one reachable source is enough: the other layer keeps the default', async () => {
+  const fetcher = (async (input: URL | string) => {
+    if (String(input).endsWith('/settings.js')) throw new TypeError('fetch failed')
+    return new Response(JSON.stringify({ title: 'Acme AI', logo_short: null }), { headers: { 'content-type': 'application/json' } })
+  }) as typeof fetch
+  assert.deepEqual(await loadBranding('https://kb.example.com', fetcher), { server: 'https://kb.example.com', title: 'Acme AI', mark: null })
 })

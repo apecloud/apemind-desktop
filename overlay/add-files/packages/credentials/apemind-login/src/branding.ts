@@ -125,24 +125,30 @@ async function imageData(fetcher: Fetch, origin: string, value: string, signal: 
  * Load the effective public branding of an ApeMind server.
  * Each source fails independently: an unreachable `settings.js` or a server
  * without the branding API simply keeps the ApeMind default for that layer.
+ * When neither source can be reached at all (offline, timeout), the read
+ * rejects instead, so the caller keeps the last known branding rather than
+ * caching the ApeMind defaults as if the server had no customization.
  * @param server - the connected server address.
  * @param fetcher - fetch implementation (tests inject one).
  * @returns the branding view; null fields keep the ApeMind default.
+ * @throws when the server could not be reached for either source.
  */
 export async function loadBranding(server: string, fetcher: Fetch = fetch): Promise<BrandingView> {
   const origin = serverOrigin(server)
   if (!origin) return { server, title: null, mark: null }
   const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  let unreachable = 0
   const read = async (path: string, accept: string): Promise<string | null> => {
     try {
       const result = await get(fetcher, new URL(path, `${origin}/`), accept, MAX_TEXT_BYTES, signal)
       return result ? result.body.toString('utf8') : null
-    } catch { return null }
+    } catch { unreachable += 1; return null }
   }
   const [settings, saved] = await Promise.all([
     read('/settings.js', 'application/javascript, text/javascript, */*;q=0.1'),
     read('/api/v2/branding', 'application/json'),
   ])
+  if (unreachable === 2) throw new Error('ApeMind server branding unreachable')
   let savedFields: BrandingFields = {}
   if (saved) {
     try {
