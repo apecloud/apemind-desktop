@@ -30,6 +30,7 @@
         "@deepseek-ai/dsh-client-ui-renderer",
         "@deepseek-ai/dsh-client-ui-settings",
         "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-api-remotes",
         "@deepseek-ai/dsh-client-locale"
       ],
@@ -50,6 +51,7 @@
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-client-ui-settings": "workspace:*",
     "@deepseek-ai/dsh-client-ui-sidebar": "workspace:*",
+    "@deepseek-ai/dsh-client-ui-conversation": "workspace:*",
     "@deepseek-ai/dsh-apemind-login": "workspace:*",
     "@types/react": "~19.3.2",
     "react": "^19.3.1",

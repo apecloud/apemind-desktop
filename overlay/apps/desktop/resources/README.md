@@ -1,11 +1,12 @@
 # ApeMind 品牌资源
 
-本目录保存 ApeMind Desktop 使用的品牌资产。图标由 ApeMind 方形标统一生成，客户端设置页、侧栏、对话页和桌面安装包共用同一套视觉资产。
+本目录保存 ApeMind Desktop 使用的品牌资产，由 `sync-upstream.sh` 按 `overlay/OVERLAY.md` 的 resources 清单复制到上游同路径（新增或替换上游文件）。
 
 | 文件 | 用途 |
 |---|---|
-| `mark-24.png` / `mark-48.png` | Web/桌面 UI 中的 ApeMind 方形标（1x/2x） |
-| `icon.icns` | macOS 应用图标 |
-| `icon.ico` | Windows 应用图标 |
+| `icon-macos.png` / `icon-macos.svg` | macOS 应用图标（Finder、Dock），electron-builder `mac.icon` |
+| `icon-windows.png` / `icon-windows.svg` | Windows 程序、安装器与 About 面板图标，electron-builder `win.icon` |
+| `tray-windows.ico` | Windows 托盘图标（16–64 px） |
+| `mark-24.png` / `mark-48.png` | ApeMind 方形标位图（1x/2x） |
 
-这些文件由 overlay 注入上游工作树；升级上游时仍由 `sync-upstream.sh` 从本目录复制，避免在派生工作树中手工维护副本。
+`../installer/assets/` 下是 Windows 安装器/卸载器的品牌图。图标沿用上游的圆角底板、渐变与阴影，只把图形换成 ApeMind 矢量标；客户端界面（侧栏、首页、设置页）使用同一矢量标，并在登录后跟随服务端品牌配置。

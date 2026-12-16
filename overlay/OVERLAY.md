@@ -86,23 +86,21 @@ patches:
       - target: apps/desktop/tests/main-startup.spec.ts
     reason: Desktop 与 Agent 使用同一份随包 apemind CLI；打包前下载锁定版本并校验摘要，缺失或错误的二进制不能进入产物。
     upstream_logic_changed: true
-  # ── 05-brand-mark.patch：侧栏 mark + 中间 hero 的图形（用户可见）──────
+  # ── 05-brand-mark.patch：对话中间 hero 的回退图形（用户可见）──────
   - file: patches/05-brand-mark.patch
     kind: brand-occupant
     targets:
-      - target: packages/client/ui-brand-official/src/client/Brand.tsx
       - target: packages/client/ui-conversation/src/client/skeleton/EmptyHero.tsx
     upstream_logic_changed: true
     reason: >
-      侧栏 mark 与对话中间 hero 的图形仍是上游图形（用户可见）。
-      换成 ApeMind 方标（内联 data-URI：**web 客户端 bundle 读不到
-      apps/desktop/resources/**，那是桌面壳的资源）。
+      对话中间 hero 的回退图形是上游鲸鱼（用户可见）。换成 ApeMind 方标
+      （内联 data-URI：**web 客户端 bundle 读不到 apps/desktop/resources/**，
+      那是桌面壳的资源）。正常运行时 hero 品牌位由 ApeMind 登录插件占位
+      （跟随服务端品牌配置），这里只是插件就绪前的回退。
     guardrail: >
-      只改 occupant 的渲染内容；hero 的静态图替换后，随之失效的
-      HeroFish / swim 路径 / hovering 状态一并删除（否则 TS 报 unused）。
-    note: >
-      副作用：hero 原有的 hover 游泳动画随静态图消失（owner 未要求保留）。
-      由 @猫猫 提供并在本机实测生效；我已复核 apply 干净、build 通过。
+      只改 hero 的回退图形；静态图替换后，随之失效的 HeroFish / swim 路径 /
+      hovering 状态一并删除（否则 TS 报 unused）。
+    note: 副作用：hero 原有的 hover 游泳动画随静态图消失（owner 未要求保留）。
 
   # ── 06-authorization-roster.patch：挂上 authorization 缝 ──────────────
   - file: patches/06-authorization-roster.patch
@@ -136,7 +134,8 @@ patches:
       `$mount` 该 remote contribution（`api/remotes/src/client/index.ts` 的清单），
       否则前端拿不到 `remote.apemindAuth`；同理 web-app roster 要注册设置分区。
       上游 liveshare 对全部 RemoteEndpoint 做穷举分级，apemindAuth/* 为账号会话
-      操作一律 `owner-only`（与 account/* 同级，分享页永不可见），
+      操作一律 `owner-only`（与 account/* 同级，分享页永不可见；含读取已连接服务端
+      品牌的 apemindAuth/branding），
       tsconfig.client 要引用新前端包。三条缺一即白屏/卡 pending。
     note: 全部是"新增行"，未修改任何上游既有行。
 
@@ -163,28 +162,20 @@ patches:
       **用户可见**。按 owner 口径"用户不可见的可以不改"，此处要改。
     note: 由 @乔布斯 提供并在纯净上游实测 apply 通过（一行改动）。
 
-  # ── 03-brand-occupant.patch：侧栏品牌 occupant（"改 ApeMind"的第一步）─────
-  #    ⚠️ 这是**第二个**碰上游逻辑的补丁，登记理由如下。
+  # ── 03-brand-occupant.patch：停用上游官方品牌 occupant ─────────────────
   - file: patches/03-brand-occupant.patch
     kind: brand-occupant
     targets:
       - target: packages/client/ui-brand-official/src/client/index.ts
-      - target: packages/client/ui-brand-official/src/client/Brand.tsx
     upstream_logic_changed: true
     reason: >
-      上游侧栏品牌位是插件占位的（ui-brand-official），且只在
-      DSH_CLIENT_BUILD_PROFILE==='official' 时注册。我们的客户端构建没设该 profile
-      （已实测：构建记录里无此变量），所以槽位空着 → 侧栏显示回退（本地构建标签 + 上游图形）。
-      要显示 ApeMind，必须让 occupant 注册并改其内容。
+      上游 ui-brand-official 在 official profile 下把 DeepSeek 鲸鱼与字标注册进侧栏品牌位，
+      并给空白首页注册 conversation.hero.frame（PixelWhale）。ApeMind Desktop 的品牌位
+      （侧栏 mark / name、首页 hero mark）由 ApeMind 登录插件统一占位，跟随已连接服务端的
+      品牌配置（APEMIND-1187）；single 槽位不能有两个占位者，所以官方插件不再注册任何 occupant。
     guardrail: >
-      改动仅限两个 occupant 函数的实现 + 那道 profile 门所在的一行：
-      · index.ts：门改为 official | apemind（未设 profile 时上游行为不变）；
-        不注册上游新增的 conversation.hero.frame（DeepSeek PixelWhale），
-        两种 build profile 都保留 ApeMind 首页品牌，随注册一并删除其类型 import
-      · Brand.tsx：name 槽改为文字 "ApeMind"（字体栈取自 brand-spec.md）
-      mark 槽由后续品牌补丁统一替换为 ApeMind 方形标。
-    note: >
-      这是 owner 明确的“改 logo”一步；侧栏 mark 图标待 asset 到位后单独处理。
+      只把 index.ts 的 apply 改为空实现（保留 inject 声明与插件加载顺序）；
+      Brand.tsx / PixelWhale 等上游文件不改，仅不再被注册。
 
   # ── 01-branding.patch：品牌（不涉及上游逻辑改动）────────────────────
   - file: patches/01-branding.patch
@@ -253,6 +244,51 @@ patches:
     /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS 抑制，属纯编译兼容开关，
     不改变产物行为；待上游迁移到 C++20 <coroutine> 后此补丁可随上下文失效被移除。
 
+# ── 26-welcome-brand.patch：欢迎窗口品牌字标与文案 ─────────────────────
+- file: patches/26-welcome-brand.patch
+  kind: branding
+  targets:
+    - target: apps/desktop/renderer/assets/welcome-brand.svg
+    - target: apps/desktop/src/locale.ts
+  upstream_logic_changed: false
+  reason: >
+    上游 0.3.0 新增的独立欢迎窗口（WelcomePage）顶部加载 welcome-brand.svg，内容是
+    “deepseek HARNESS” 字标（APEMIND-1187 截图）。替换为 ApeMind 标 + Montserrat Medium
+    轮廓化的 “ApeMind” 字样，保留上游的 472×40 画布与浅/深色 prefers-color-scheme 配色。
+    欢迎窗口在登录 ApeMind 之前出现，此时没有可读取品牌的服务端，因此用 ApeMind 默认品牌。
+    locale.ts 只把 welcomeKeyDescription 中残留的 “Harness” 产品名换成 ApeMind Desktop。
+
+# ── 27-native-brand-copy.patch：安装器与系统权限文案 ───────────────────
+- file: patches/27-native-brand-copy.patch
+  kind: branding
+  targets:
+    - target: apps/desktop/scripts/electron-builder-config.mjs
+    - target: apps/desktop/installer/locales/de_DE.json
+    - target: apps/desktop/installer/locales/en_US.json
+    - target: apps/desktop/installer/locales/es_ES.json
+    - target: apps/desktop/installer/locales/fr_FR.json
+    - target: apps/desktop/installer/locales/ja_JP.json
+    - target: apps/desktop/installer/locales/pt_BR.json
+    - target: apps/desktop/installer/locales/ru_RU.json
+    - target: apps/desktop/installer/locales/zh_CN.json
+  upstream_logic_changed: false
+  reason: >
+    macOS 麦克风授权弹窗（NSMicrophoneUsageDescription）、dsh:// 协议显示名和 Windows
+    安装器/卸载器提示里写死了 DeepSeek Harness，全部是用户可见文案，统一改为 ApeMind Desktop。
+
+# ── 28-client-product-name.patch：界面文案中的产品名 ───────────────────
+- file: patches/28-client-product-name.patch
+  kind: branding
+  targets:
+    - target: packages/client/locale/src/client/index.ts
+  upstream_logic_changed: true
+  reason: >
+    上游各客户端插件的语言字典（远程连接、Office 预览、首次引导、插件管理、设置等）
+    有大量 “DeepSeek Harness” 产品名。逐个字典打补丁会随上游新增文案不断漏改；改为在
+    语言注册表的 translate / resolveText 出口统一把 “DeepSeek Harness” 显示为
+    “ApeMind Desktop”，覆盖现有和未来的字典与插件包描述。
+  guardrail: 只替换完整短语 “DeepSeek Harness”；dsh 命令名、DeepSeek 模型名等其他文本不变。
+
 # ── 16-macos-unsigned-smoke.patch：品牌 macOS unsigned 包的本地 smoke ─────
 - file: patches/16-macos-unsigned-smoke.patch
   kind: build-switch
@@ -294,6 +330,8 @@ add-files:
   - target: packages/credentials/apemind-login/src/index.ts
   - target: packages/credentials/apemind-login/src/controller.ts
   - target: packages/credentials/apemind-login/src/cli-process.ts
+  # Host 读取已连接服务端的公开品牌（无凭据、只读、图片转 data URI），供 apemindAuth/branding。
+  - target: packages/credentials/apemind-login/src/branding.ts
   # Desktop 启动与 Agent 相同的 apemind CLI；不在插件内复制认证或业务 API。
   # 设置页只提供登录状态、凭据恢复、退出/重连和 ApeMind Web 快捷入口，
   # 不复制知识库、模型或 workspace 浏览能力；Host 也不注册模型桥接。
@@ -313,7 +351,9 @@ add-files:
   - target: packages/client/ui-apemind-login/src/client/plaintext-status.tsx
   - target: packages/client/ui-apemind-login/src/client/brand-mark.ts
   - target: packages/client/ui-apemind-login/src/client/locales.ts
-  - target: packages/client/ui-brand-official/src/client/locales.ts
+  # 服务端品牌：侧栏 mark / name 与首页 hero mark 跟随已连接服务端的 /admin/branding
+  #（settings.js 部署默认 + /api/v2/branding 保存值），未登录或服务端未定制时显示 ApeMind。
+  - target: packages/client/ui-apemind-login/src/client/branding.tsx
   - target: packages/client/ui-apemind-login/src/client/style.css
   - target: packages/client/ui-apemind-login/tests/login.spec.tsx
   # 真实组件覆盖账号选择、凭据读取失败恢复、重新登录、Web 快捷入口和内置 CLI 状态展示。
@@ -333,18 +373,54 @@ resources:
     upstream_logic_changed: false
     status: PROVIDED
 
-  - source: apps/desktop/resources/icon.icns
-    target: apps/desktop/resources/icon.icns
-    kind: add-files        # macOS 图标
+  # 应用图标：上游 0.3.0 起 electron-builder 用 icon-macos.png（macOS / Dock）与
+  # icon-windows.png（Windows 程序、安装器、About 面板），托盘用 tray-windows.ico。
+  # 这些是上游同路径文件的 ApeMind 版本：沿用上游圆角底板、渐变与阴影，只把鲸鱼换成
+  # ApeMind 矢量标（APEMIND-1187；此前的 icon.icns / icon.ico 已不再被打包配置引用）。
+  - source: apps/desktop/resources/icon-macos.png
+    target: apps/desktop/resources/icon-macos.png
+    kind: brand-asset
     upstream_logic_changed: false
-    status: PROVIDED
-    note: 由 ApeRAG 方形 mark（1264×1264 源）生成；builder 的 icon 键已在 02 补丁里配置。
+  - source: apps/desktop/resources/icon-macos.svg
+    target: apps/desktop/resources/icon-macos.svg
+    kind: brand-asset
+    upstream_logic_changed: false
+  - source: apps/desktop/resources/icon-windows.png
+    target: apps/desktop/resources/icon-windows.png
+    kind: brand-asset
+    upstream_logic_changed: false
+  - source: apps/desktop/resources/icon-windows.svg
+    target: apps/desktop/resources/icon-windows.svg
+    kind: brand-asset
+    upstream_logic_changed: false
+    note: 保留上游 tray-glyph 分组 id，render:tray-icon 仍可从它生成托盘图标。
+  - source: apps/desktop/resources/tray-windows.ico
+    target: apps/desktop/resources/tray-windows.ico
+    kind: brand-asset
+    upstream_logic_changed: false
+    note: 16/20/24/32/40/48/64 px，与上游 TRAY_ICON_SIZES 一致。
 
-  - source: apps/desktop/resources/icon.ico
-    target: apps/desktop/resources/icon.ico
-    kind: add-files        # Windows 图标
+  # Windows 安装器 / 卸载器品牌图（上游为 DeepSeek 鲸鱼 + 字标）。
+  - source: apps/desktop/installer/assets/brand.png
+    target: apps/desktop/installer/assets/brand.png
+    kind: brand-asset
     upstream_logic_changed: false
-    status: PROVIDED
+  - source: apps/desktop/installer/assets/brand-2x.png
+    target: apps/desktop/installer/assets/brand-2x.png
+    kind: brand-asset
+    upstream_logic_changed: false
+  - source: apps/desktop/installer/assets/brand-dark.png
+    target: apps/desktop/installer/assets/brand-dark.png
+    kind: brand-asset
+    upstream_logic_changed: false
+  - source: apps/desktop/installer/assets/brand-dark-2x.png
+    target: apps/desktop/installer/assets/brand-dark-2x.png
+    kind: brand-asset
+    upstream_logic_changed: false
+  - source: apps/desktop/installer/assets/uninstaller-sidebar.png
+    target: apps/desktop/installer/assets/uninstaller-sidebar.png
+    kind: brand-asset
+    upstream_logic_changed: false
 
   - source: apps/desktop/resources/mark-24.png
     target: apps/desktop/resources/mark-24.png

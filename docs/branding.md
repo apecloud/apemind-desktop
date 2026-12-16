@@ -22,7 +22,9 @@
 |---|---|---|
 | `apps/desktop/electron-builder.config.mjs` | `productName` → `ApeMind Desktop`；`artifactName` → `apemind-desktop-${version}-...` | 产品名与安装包文件名。**`artifactName` 必须同步改**：它与 electron-updater 的 channel 元数据、上传校验耦合，只改 `productName` 会把更新链改断。 |
 | `apps/desktop/src/locale.ts` | 5 个 key × en/zh = 10 处文案 | 窗口标题与更新弹窗等用户可见文案。这是**唯一**需要改文案的文件 —— renderer（`plugin-manager.js`）全部走 `api.locale()` 取 messages，HTML/JS 里 0 处品牌字面量。 |
-| `apps/desktop/resources/` | 新增 `icon.icns` / `icon.ico` | ⚠️ 上游仓库**一个图标文件都没有**，`electron-builder` 配置里也没有 `icon` 键。所以这是**新增**资源，须从零制作并给 builder 加 `icon` 键。 |
+| `apps/desktop/resources/`、`apps/desktop/installer/assets/` | 用 ApeMind 版本替换上游 `icon-macos.png` / `icon-windows.png` / `tray-windows.ico` 与安装器品牌图 | 上游 0.3.0 起自带鲸鱼图标并由 electron-builder 直接引用；不替换就会在 Dock、任务栏、安装器里显示 DeepSeek 图标。 |
+| `apps/desktop/renderer/assets/welcome-brand.svg` | 欢迎窗口字标改为 ApeMind | 登录前的独立欢迎窗口，原为 “deepseek HARNESS” 字标。 |
+| `packages/client/locale/src/client/index.ts` | 界面文案中的 “DeepSeek Harness” 统一显示为 “ApeMind Desktop” | 各插件字典里的产品名很多，在语言注册表出口统一处理，避免逐个字典漏改。 |
 | `apps/desktop/src/main.ts` | 设置包内 CLI 路径与 Agent 的 `PATH` | 设置页和 Agent 使用同一二进制。 |
 | `apps/desktop/scripts/package-target.ts`、`apps/desktop/scripts/apemind-cli-runtime.mjs` | 根据版本锁下载并校验 CLI，交给打包配置收录 | 防止产物缺少 CLI 或带入错误平台、错误版本的二进制。 |
 | `apps/desktop/resources/apemind-cli.lock.json` | 固定 CLI 版本、源码提交、平台制品与摘要 | 构建不依赖本机偶然存在的 CLI。 |
@@ -72,6 +74,19 @@ git -C work/dsh-desktop diff -- apps/desktop/electron-builder.config.mjs
 
 ## 图标的处理状态
 
-`overlay/apps/desktop/resources/` 已提供 ApeMind 的 `.icns`、`.ico` 与 PNG 资源，
-打包配置引用应用图标，侧栏与首页使用 ApeMind 方形标。公共发行的签名、公证和更新源
-要求见 [本机运行与打包指南](dev-runbook.md)。
+`overlay/apps/desktop/resources/` 与 `overlay/apps/desktop/installer/assets/` 提供 ApeMind 版本的
+应用图标、托盘图标和安装器品牌图，按上游同路径替换；打包配置沿用上游引用。公共发行的签名、
+公证和更新源要求见 [本机运行与打包指南](dev-runbook.md)。
+
+## 服务端品牌配置
+
+登录 ApeMind 后，侧栏品牌（mark + 名称）、空白首页的品牌 mark 和「设置 › ApeMind」标题跟随
+已连接服务端的品牌配置，规则与 ApeMind Web 一致：
+
+- 来源：服务端 `/settings.js` 的部署默认（Helm `frontend.*`），被管理员在 `/admin/branding`
+  保存、经 `GET /api/v2/branding` 公开的值覆盖；两者都是公开数据，不带凭据读取。
+- 名称：`title` 为空或为 ApeMind（含 ApeMind 版本名）时显示 ApeMind，否则显示该名称。
+- 图形：有 `logo_short`（紧凑 Logo）时显示它；自定义名称但没有紧凑 Logo 时显示名称前两个字；
+  否则显示 ApeMind 标。图片由 Host 下载并转成 data URI（同源路径或 HTTPS，≤512 KiB），
+  渲染进程不直接访问服务端。
+- 未登录或服务端不可达时显示 ApeMind 默认品牌；欢迎窗口出现在登录之前，固定使用 ApeMind 品牌。

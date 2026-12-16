@@ -1,0 +1,48 @@
+diff --git a/packages/client/locale/src/client/index.ts b/packages/client/locale/src/client/index.ts
+index 17f7b9c..7038b7e 100644
+--- a/packages/client/locale/src/client/index.ts
++++ b/packages/client/locale/src/client/index.ts
+@@ -34,6 +34,16 @@ export type { LanguageOptionRow, LanguageRowState } from './settings-store.ts'
+ export type { CommonKey } from '../locales/index.ts'
+ export type { BuiltInLocaleId, LocaleId, LocaleSettings } from '../locale-settings.ts'
+ 
++/**
++ * ApeMind Desktop (APEMIND-1187): UI copy and package text name the product, so
++ * the upstream product name reads as the ApeMind brand wherever it is displayed.
++ * @param text - resolved display text.
++ * @returns the text with the upstream product name replaced.
++ */
++function brandText(text: string): string {
++  return text.replaceAll('DeepSeek Harness', 'ApeMind Desktop')
++}
++
+ // The translate currency lives in ui-slots (the render machinery synthesizes
+ // the seat); re-exported here so dictionary owners import one package.
+ // TranslateNS<'model'> is the namespace-addressed developer-facing form.
+@@ -213,11 +223,11 @@ export class LocaleRuntime {
+    * @returns the first available translation, including an empty string.
+    */
+   resolveText(text: LocalizedText): string {
+-    if (typeof text === 'string') return text
+-    return this.fallbackChain(this.snapshot.active).reduceRight(
++    if (typeof text === 'string') return brandText(text)
++    return brandText(this.fallbackChain(this.snapshot.active).reduceRight(
+       (resolved, locale) => text[localeKey(locale)] ?? resolved,
+       text.en,
+-    )
++    ))
+   }
+ 
+   /**
+@@ -469,9 +479,9 @@ export class LocaleRuntime {
+ 
+   private translate(ns: string, key: string, params?: Record<string, unknown>): string {
+     const chain = this.fallbackChain(this.snapshot.active)
+-    const template = this.lookup(ns, key, chain)
++    const template = brandText(this.lookup(ns, key, chain)
+       ?? (ns !== COMMON_NS ? this.lookup(COMMON_NS, key, chain) : undefined)
+-      ?? key
++      ?? key)
+     if (!params) return template
+     return template.replace(/\{(\w+)\}/g, (match, name: string) =>
+       name in params ? String(params[name]) : match)

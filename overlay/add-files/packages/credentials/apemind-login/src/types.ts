@@ -53,5 +53,18 @@ export interface OAuthAccountView {
   verifiedAt: string
 }
 
+/**
+ * Public branding of the connected ApeMind server: the deployment defaults in
+ * `/settings.js` overridden by the administrator's saved `/api/v2/branding`.
+ */
+export interface BrandingView {
+  /** The server the branding belongs to. */
+  server: string
+  /** Custom platform name, or null when the server keeps the ApeMind default. */
+  title: string | null
+  /** Compact logo as a data URI, or null when the server keeps the ApeMind mark. */
+  mark: string | null
+}
+
 /** Runtime marker keeps the public ./types export resolvable in webworker packs. */
 export const APEMIND_LOGIN_TYPES = true

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
@@ -11,6 +11,10 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 import { zh, en, type LoginLocaleKey } from './locales.ts'
 import { APEMIND_MARK_DATA_URI } from './brand-mark.ts'
 import { createPlaintextStatus, PlaintextBadge, type PlaintextBadgeInjected, type PlaintextStatus } from './plaintext-status.tsx'
+import {
+  BrandMark, createBrandingStore, HeroBrandMark, SidebarBrandMark, SidebarBrandName,
+  type BrandingInjected, type BrandingStore,
+} from './branding.tsx'
 import './style.css'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -54,21 +58,49 @@ export interface LoginSectionInjected {
   readonly login: ClientContext
   /** Shared with the sidebar badge, so sign-in and sign-out update it at once. */
   readonly plaintext?: PlaintextStatus
+  /** Branding of the connected server, shared with the sidebar and home brand. */
+  readonly branding?: BrandingStore
 }
 export type { PlaintextBadgeInjected, PlaintextBadgeProps, PlaintextStatus } from './plaintext-status.tsx'
+export type { BrandingInjected, BrandingStore } from './branding.tsx'
 export type LoginSectionProps = PropsRuntime<'settings.section'> & PropsLocale<'settings.apemind'> & InjectFace<LoginSectionInjected>
 
 const SECTION_ID = 'apemind-login'
 const PLAINTEXT_REFRESH_MS = 60_000
+/** The Host caches branding; the client re-asks at most this often. */
+const BRANDING_REFRESH_MS = 10 * 60_000
+const BRANDING_FOCUS_MIN_MS = 60_000
 
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'apemind-login: dictionaries')
   const t = ctx.locale.bind(NS)
   const plaintext = createPlaintextStatus(() => ctx.remote.apemindAuth.state())
+  const branding = createBrandingStore(() => ctx.remote.apemindAuth.branding())
   ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section', id: SECTION_ID, order: 30,
-    label: () => t('brand'), locale: NS, inject: (): LoginSectionInjected => ({ login: ctx, plaintext }),
+    label: () => t('brand'), locale: NS, inject: (): LoginSectionInjected => ({ login: ctx, plaintext, branding }),
   }, LoginSection))
+  // ApeMind owns the brand slots (the upstream official occupants stay
+  // unregistered) and follows the connected server's branding: the sidebar
+  // mark and name and the blank-home mark (APEMIND-1187).
+  const brandingInject = (): BrandingInjected => ({ branding })
+  ctx.slots.inject('sidebar.brand.mark', () =>
+    ctx.slots.inject('sidebar.brand.name', function* () {
+      yield ctx.slots.register({ name: 'sidebar.brand.mark', inject: brandingInject }, SidebarBrandMark)
+      yield ctx.slots.register({ name: 'sidebar.brand.name', locale: NS, inject: brandingInject }, SidebarBrandName)
+    }))
+  ctx.slots.inject('conversation.hero.brand.mark', () => ctx.slots.register({
+    name: 'conversation.hero.brand.mark', inject: brandingInject,
+  }, HeroBrandMark))
+  ctx.effect(() => {
+    let lastRead = 0
+    const refresh = (): void => { lastRead = Date.now(); void branding.refresh() }
+    refresh()
+    const onFocus = (): void => { if (Date.now() - lastRead >= BRANDING_FOCUS_MIN_MS) refresh() }
+    const timer = window.setInterval(() => { if (document.visibilityState !== 'hidden') refresh() }, BRANDING_REFRESH_MS)
+    window.addEventListener('focus', onFocus)
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', onFocus) }
+  }, 'apemind-login: server branding')
   // Persistent plaintext indicator in the main window: a sidebar-foot badge
   // that stays visible outside Settings for as long as the live connection is
   // plaintext HTTP. Sign-in changes made in Settings publish immediately; the
@@ -88,6 +120,9 @@ export function apply(ctx: ClientContext): void {
     }),
   }, PlaintextBadge))
 }
+
+const noSubscription = (): (() => void) => () => undefined
+const noBranding = (): null => null
 
 function Mark({ className = '' }: { className?: string }): ReactNode {
   return <img className={`apemind-mark ${className}`} src={APEMIND_MARK_DATA_URI} alt="" aria-hidden="true" />
@@ -247,6 +282,8 @@ export function LoginSection(props: LoginSectionProps): ReactNode {
     ? state.plaintextServer
     : null
   const publishPlaintext = props.plaintext?.publish
+  const brandingStore = props.branding
+  const branding = useSyncExternalStore(brandingStore?.subscribe ?? noSubscription, brandingStore?.getSnapshot ?? noBranding)
   const alive = useRef(false)
   const pending = useRef(false)
   const active = state.connections.find(item => item.id === state.activeId)
@@ -301,6 +338,7 @@ export function LoginSection(props: LoginSectionProps): ReactNode {
         if (latest?.ok) {
           setState(latest.value)
           publishPlaintext?.(latest.value)
+          void brandingStore?.refresh()
           setWaiting(latest.value.browserLoginPending ?? false)
           setLoginProgress(latest.value.loginProgress ?? null)
         }
@@ -425,7 +463,9 @@ export function LoginSection(props: LoginSectionProps): ReactNode {
 
   return <section className="apemind-account" aria-busy={busy && !waiting}>
     <header className="apemind-header">
-      <div className="apemind-heading-row"><Mark className="apemind-heading-mark" /><div><h2>{t('brand')}</h2><p className="apemind-muted">{t('subtitle')}</p></div></div>
+      <div className="apemind-heading-row">{branding?.mark || branding?.title
+        ? <span className="apemind-heading-mark apemind-heading-brand"><BrandMark size={28} branding={branding} /></span>
+        : <Mark className="apemind-heading-mark" />}<div><h2>{branding?.title ?? t('brand')}</h2><p className="apemind-muted">{t('subtitle')}</p></div></div>
     </header>
     {state.plaintextServer && !plaintextApproval && <div className="apemind-plaintext-strip" role="note">
       <span aria-hidden="true">⚠</span> {t('plaintextBadge')} · {state.plaintextServer} — {t('plaintextIndicator')}

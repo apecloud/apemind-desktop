@@ -6,6 +6,9 @@ import { LoginSection } from '../src/client/index.tsx'
 import type { LoginSectionProps } from '../src/client/index.tsx'
 import { createPlaintextStatus, PlaintextBadge, type PlaintextBadgeProps, type PlaintextStatus } from '../src/client/plaintext-status.tsx'
 import { en } from '../src/client/locales.ts'
+import {
+  BrandMark, brandInitials, createBrandingStore, SidebarBrandName, type SidebarBrandNameProps,
+} from '../src/client/branding.tsx'
 
 afterEach(cleanup)
 
@@ -337,4 +340,61 @@ it('turns the CLI invalid_server rejection into the explicit plaintext approval 
   expect(screen.queryByText('远程 ApeMind 服务必须使用 HTTPS。')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: en.plaintextApprove }))
   await waitFor(() => { expect(remote.approvePlaintextServer).toHaveBeenCalledWith(origin) })
+})
+
+const brandingServer = 'https://kb.example.com'
+const logo = 'data:image/png;base64,iVBORw0KGgo='
+
+it('shows the ApeMind mark and name until the server branding arrives, then follows it', async () => {
+  let value: { server: string, title: string | null, mark: string | null } | null = null
+  const store = createBrandingStore(async () => ({ ok: true as const, value }))
+  const nameProps = { branding: store, t: translate } as unknown as SidebarBrandNameProps
+  render(<SidebarBrandName {...nameProps} />)
+  expect(screen.getByText(en.brand)).toBeTruthy()
+
+  value = { server: brandingServer, title: 'Acme AI', mark: null }
+  await act(async () => { await store.refresh() })
+  expect(screen.getByText('Acme AI')).toBeTruthy()
+
+  // A failed read keeps the last branding; signing out returns to ApeMind.
+  const failing = createBrandingStore(async () => ({ ok: false as const }))
+  await failing.refresh()
+  expect(failing.getSnapshot()).toBeNull()
+  value = null
+  await act(async () => { await store.refresh() })
+  expect(screen.getByText(en.brand)).toBeTruthy()
+})
+
+it('renders the server compact logo, the initials of a custom name, or the ApeMind mark', () => {
+  const { container, rerender } = render(<BrandMark size={24} branding={{ server: brandingServer, title: 'Acme AI', mark: logo }} />)
+  expect(container.querySelector('img')?.getAttribute('src')).toBe(logo)
+  rerender(<BrandMark size={24} branding={{ server: brandingServer, title: 'Acme AI', mark: null }} />)
+  expect(container.textContent).toBe('Ac')
+  rerender(<BrandMark size={24} branding={null} />)
+  expect(container.querySelector('svg path')).toBeTruthy()
+  expect(brandInitials(' 知识引擎 ')).toBe('知识')
+})
+
+it('ignores a branding read superseded by a newer one', async () => {
+  const resolvers: ((value: { ok: true, value: { server: string, title: string | null, mark: string | null } }) => void)[] = []
+  const store = createBrandingStore(() => new Promise(resolve => { resolvers.push(resolve) }))
+  const first = store.refresh()
+  const second = store.refresh()
+  resolvers[1]!({ ok: true, value: { server: brandingServer, title: 'Newer', mark: null } })
+  await second
+  resolvers[0]!({ ok: true, value: { server: brandingServer, title: 'Older', mark: null } })
+  await first
+  expect(store.getSnapshot()?.title).toBe('Newer')
+})
+
+it('titles the ApeMind settings section with the server branding', async () => {
+  const state: AccountState = { activeId: null, connections: [] }
+  const remote = { state: vi.fn(async () => ({ ok: true as const, value: state })) }
+  const store = createBrandingStore(async () => ({ ok: true as const, value: { server: brandingServer, title: 'Acme AI', mark: logo } }))
+  await store.refresh()
+  const props = {
+    login: { remote: { apemindAuth: remote } }, branding: store, t: translate,
+  } as unknown as LoginSectionProps
+  render(<LoginSection {...props} />)
+  expect(await screen.findByRole('heading', { name: 'Acme AI' })).toBeTruthy()
 })
