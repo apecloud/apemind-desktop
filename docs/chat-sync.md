@@ -14,8 +14,8 @@ Cursor 等编码 Agent 的聊天记录同步进知识库；在用户本机由系
 
 | 设置 | 作用 | 调用的 CLI 命令 |
 | --- | --- | --- |
-| 知识库 + 「同步 Desktop 聊天记录」开关 | 打开：保存 Desktop 的同步任务；关闭：删除该任务（已上传的文档保留） | `apemind setup apemind-desktop --kb ID [--workspace ID]` / `apemind setup remove apemind-desktop` |
-| 更换知识库 | 先删除旧任务，再按新知识库保存；已开启的其他 Agent 一起改到新知识库 | `setup remove` 后 `setup` |
+| 知识库 + 「同步 Desktop 聊天记录」开关 | 打开：保存 Desktop 的同步任务；关闭：删除该任务和下方已勾选的其他 Agent 的同步任务（已上传的文档、用户在终端添加的目录任务保留）；关闭后若系统定时任务仍在，设置页继续显示该开关以便移除 | `apemind setup apemind-desktop --kb ID [--workspace ID]` / `apemind setup remove apemind-desktop` + `apemind kb push-task remove AGENT` |
+| 更换知识库 | 先删除旧任务，再按新知识库保存；保存成功后，已开启的其他 Agent 再一起改到新知识库（保存失败时它们保持不变） | `setup remove` 后 `setup` |
 | 同步间隔 | Desktop 运行时的定时同步间隔，也是「Desktop 关闭时也同步」的间隔 | — |
 | 状态与「立即同步」 | 显示上次同步时间、结果、新增/更新篇数；立即运行一次 | `apemind kb push-task schedule status`、`apemind kb push-task run NAME --log-file …` |
 | Desktop 关闭时也同步 | 在系统定时任务里安装或移除（macOS launchd、Windows 任务计划程序、Linux systemd/cron） | `apemind kb push-task schedule install --interval X` / `uninstall` |

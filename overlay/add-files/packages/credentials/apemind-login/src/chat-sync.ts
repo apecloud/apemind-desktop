@@ -240,7 +240,8 @@ export class ChatSync {
   /**
    * Turn on Desktop chat sync to one knowledge base. Changing the knowledge
    * base removes the saved task first, then saves the new one; agents already
-   * syncing alongside Desktop move with it.
+   * syncing alongside Desktop move with it only after Desktop's own task is
+   * saved, so a failed change leaves them where they were.
    */
   enable(knowledgeBase: string, workspace: string | null): Promise<ChatSyncState> {
     return this.serial(async () => {
@@ -248,8 +249,12 @@ export class ChatSync {
       if (!await this.supported()) throw failure('unsupported', '当前内置 CLI 不支持同步聊天记录。')
       const current = await this.state()
       if (current.enabled && current.knowledgeBase === knowledgeBase && current.workspace === (workspace || null)) return current
+      if (current.enabled) await this.call(['setup', 'remove', DESKTOP_AGENT])
+      // Desktop has a built-in apemind skill; the CLI reports it as builtin and writes nothing.
+      await this.setup(DESKTOP_AGENT, knowledgeBase, workspace, true)
+      this.setEnabled(true)
+      this.schedule()
       if (current.enabled) {
-        await this.call(['setup', 'remove', DESKTOP_AGENT])
         for (const agent of current.agents.filter(item => item.enabled && item.supported)) {
           await this.call(['kb', 'push-task', 'remove', agent.id])
           // Desktop writes no skills for other agents unless the user asks.
@@ -258,21 +263,25 @@ export class ChatSync {
           })
         }
       }
-      // Desktop has a built-in apemind skill; the CLI reports it as builtin and writes nothing.
-      await this.setup(DESKTOP_AGENT, knowledgeBase, workspace, true)
-      this.setEnabled(true)
-      this.schedule()
       return this.state()
     })
   }
 
-  /** Stop syncing Desktop chats. Documents already in the knowledge base stay. */
+  /**
+   * Stop syncing chats: Desktop's task and the other agents' chat tasks shown
+   * under it (otherwise the background job would keep uploading them with the
+   * switch off). Skills and documents already in the knowledge base stay.
+   */
   disable(): Promise<ChatSyncState> {
     return this.serial(async () => {
       clearTimeout(this.debounce)
       this.debounce = undefined
+      const current = await this.state()
       await this.call(['setup', 'remove', DESKTOP_AGENT])
       this.setEnabled(false)
+      for (const agent of current.agents.filter(item => item.enabled)) {
+        await this.call(['kb', 'push-task', 'remove', agent.id])
+      }
       return this.state()
     })
   }
@@ -370,6 +379,9 @@ export class ChatSync {
             // Another run (usually the scheduled one) is uploading; keep the previous outcome.
             return
           }
+          // The task was removed (agent unchecked, knowledge base changed) after the list was read;
+          // a missing knowledge base is also not_found, so check the task is really gone.
+          if (code === 'not_found' && !await this.taskSaved(name)) continue
           outcome.ok = false
           outcome.failedTasks = [...outcome.failedTasks ?? [], name]
           outcome.errorCode ??= code
@@ -385,6 +397,12 @@ export class ChatSync {
     outcome.at = new Date().toISOString()
     this.lastRun = outcome
     if (!outcome.ok) this.options.warn?.(`chat sync: run failed (${outcome.errorCode ?? 'unknown'})`)
+  }
+
+  private async taskSaved(name: string): Promise<boolean> {
+    try {
+      return ((await this.call<PushTaskList>(['kb', 'push-task', 'list'])).tasks ?? []).some(task => task.name === name)
+    } catch { return true }
   }
 
   private count(outcome: ChatSyncRun, result: PushTaskRun): void {

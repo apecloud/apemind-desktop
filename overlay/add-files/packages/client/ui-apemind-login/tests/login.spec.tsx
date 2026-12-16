@@ -506,3 +506,18 @@ it('shows the last failed run in the status and syncs now on request', async () 
   fireEvent.click(screen.getByRole('checkbox', { name: 'Claude Code' }))
   await waitFor(() => { expect(remote.chatSyncSetAgent).toHaveBeenCalledWith('claude-code', true) })
 })
+
+it('keeps what still syncs visible after turning chat sync off, so it can be turned off too', async () => {
+  const leftover: ChatSyncState = { ...syncOff, background: true, backgroundInterval: '1h' }
+  const remote = syncRemote(leftover, {
+    chatSyncSetBackground: vi.fn(async () => ({ ok: true as const, value: syncOff })),
+  })
+  renderLogin(remote)
+  const background = await screen.findByRole('checkbox', { name: en.chatSyncBackground })
+  expect(screen.queryByRole('button', { name: en.chatSyncNow })).toBeNull()
+  // Adding another agent needs Desktop sync on first.
+  expect((screen.getByRole('checkbox', { name: 'Claude Code' }) as HTMLInputElement).disabled).toBe(true)
+  fireEvent.click(background)
+  await waitFor(() => { expect(remote.chatSyncSetBackground).toHaveBeenCalledWith(false) })
+  await waitFor(() => { expect(screen.queryByRole('checkbox', { name: en.chatSyncBackground })).toBeNull() })
+})

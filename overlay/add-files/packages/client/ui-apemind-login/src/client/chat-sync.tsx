@@ -145,19 +145,22 @@ export function ChatSyncPanel({ t, remote }: { t: Translate; remote: ChatSyncRem
         else void apply(() => remote.chatSyncDisable())
       }} />{t('chatSyncEnable')}</label>
     {error && <div className="apemind-error" role="alert">{error}</div>}
-    {state.enabled && <>
-      <label>{t('chatSyncInterval')}
-        <select value={state.interval} disabled={busy} onChange={(event) => {
-          void apply(() => remote.chatSyncSetInterval(event.target.value as ChatSyncInterval))
-        }}>
-          {INTERVALS.map(value => <option key={value} value={value}>{t(`chatSyncEvery_${value}` as LoginLocaleKey)}</option>)}
-        </select>
-      </label>
-      <div className="apemind-chat-sync-run">
-        <RunStatus t={t} run={state.lastRun} running={state.running} />
-        <button type="button" className="apemind-secondary" disabled={busy || state.running}
-          onClick={() => { void apply(() => remote.chatSyncRunNow()) }}>{t('chatSyncNow')}</button>
-      </div>
+    {/* With the switch off, still show whatever keeps syncing (a background job, another agent's task) so it can be turned off. */}
+    {(state.enabled || state.background || state.agents.some(agent => agent.enabled)) && <>
+      {state.enabled && <>
+        <label>{t('chatSyncInterval')}
+          <select value={state.interval} disabled={busy} onChange={(event) => {
+            void apply(() => remote.chatSyncSetInterval(event.target.value as ChatSyncInterval))
+          }}>
+            {INTERVALS.map(value => <option key={value} value={value}>{t(`chatSyncEvery_${value}` as LoginLocaleKey)}</option>)}
+          </select>
+        </label>
+        <div className="apemind-chat-sync-run">
+          <RunStatus t={t} run={state.lastRun} running={state.running} />
+          <button type="button" className="apemind-secondary" disabled={busy || state.running}
+            onClick={() => { void apply(() => remote.chatSyncRunNow()) }}>{t('chatSyncNow')}</button>
+        </div>
+      </>}
       <label className="apemind-checkbox"><input type="checkbox" checked={state.background} disabled={busy}
         onChange={(event) => { void apply(() => remote.chatSyncSetBackground(event.target.checked)) }} />{t('chatSyncBackground')}</label>
       <p className="apemind-muted">{t('chatSyncBackgroundHint')}</p>
@@ -165,7 +168,7 @@ export function ChatSyncPanel({ t, remote }: { t: Translate; remote: ChatSyncRem
         <legend>{t('chatSyncOtherAgents')}</legend>
         <p className="apemind-muted">{t('chatSyncOtherAgentsHint')}</p>
         {state.agents.map(agent => <label key={agent.id} className="apemind-checkbox">
-          <input type="checkbox" checked={agent.enabled} disabled={busy || (!agent.supported && !agent.enabled)}
+          <input type="checkbox" checked={agent.enabled} disabled={busy || (!agent.enabled && (!agent.supported || !state.enabled))}
             onChange={(event) => { void apply(() => remote.chatSyncSetAgent(agent.id, event.target.checked)) }} />
           {agent.name}{!agent.supported && <span className="apemind-muted"> · {t('chatSyncAgentUnsupported')}</span>}
         </label>)}

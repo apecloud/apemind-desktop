@@ -36,6 +36,7 @@ if (key === 'setup list') {
   data = {harnesses: [{harness: args[2], sync: {status: 'removed'}}]};
 } else if (args[0] === 'setup') {
   const agent = args[1];
+  if (state.setupFail === agent) fail('not_found', '知识库不存在', 6);
   let status = 'added';
   if (state.noSessions) status = 'no_sessions';
   else if (state.tasks.some(t => t.name === agent)) status = 'exists';
@@ -59,6 +60,7 @@ if (key === 'setup list') {
   if (state.runDelayMs) await new Promise(resolve => setTimeout(resolve, state.runDelayMs));
   if (state.runConflict) fail('conflict', '另一个 kb push-task run 正在运行', 4);
   if (state.runFail) fail('network_unavailable', '网络不可用', 8);
+  if (state.runNotFound) { if (state.dropTask) { state.tasks = state.tasks.filter(t => t.name !== state.dropTask); save(); } fail('not_found', '没有找到', 6); }
   data = {tasks: [{name: args[3], result: {summary: {uploaded: 2, updated: 1, failed: 0}}}]};
 } else if (key === 'auth status') {
   data = {logged_in: true, account: {kind: state.kind ?? 'oauth'}};
@@ -233,5 +235,37 @@ test('the background job follows the chosen interval', async () => {
     view = await sync.setBackground(false)
     assert.equal(view.background, false)
     assert.ok(ran(await calls(), ['kb', 'push-task', 'schedule', 'uninstall']).length === 1)
+  })
+})
+
+test('turning off also stops the other agents shown under it; a failed knowledge base change moves nothing', async () => {
+  await withSync({ tasks: [{ name: 'apemind-desktop', knowledge_base: 'kb-1' }, { name: 'claude-code', knowledge_base: 'kb-1' }, { name: 'notes', knowledge_base: 'kb-1' }] }, async ({ sync, state }) => {
+    await state({ setupFail: 'apemind-desktop' })
+    await assert.rejects(sync.enable('kb-2', null), (error: unknown) => (error as { code?: string }).code === 'not_found')
+    let tasks = (await state()).tasks as { name: string; knowledge_base: string }[]
+    // Desktop's old task is gone (remove comes first), but the other agent stays on its knowledge base.
+    assert.deepEqual(tasks.map(task => [task.name, task.knowledge_base]), [['claude-code', 'kb-1'], ['notes', 'kb-1']])
+
+    await state({ setupFail: undefined })
+    await sync.enable('kb-1', null)
+    const view = await sync.disable()
+    assert.equal(view.enabled, false)
+    assert.deepEqual(view.agents.filter(agent => agent.enabled), [])
+    tasks = (await state()).tasks as { name: string; knowledge_base: string }[]
+    // Folder tasks the user added in a terminal are not chat sync and stay.
+    assert.deepEqual(tasks.map(task => task.name), ['notes'])
+  })
+})
+
+test('a task removed during a run is skipped, a missing knowledge base is a failure', async () => {
+  await withSync({ tasks: [{ name: 'apemind-desktop', knowledge_base: 'kb-1' }], runNotFound: true }, async ({ sync, state }) => {
+    await sync.run('auto')
+    assert.equal((await sync.state()).lastRun?.errorCode, 'not_found')
+
+    await state({ tasks: [{ name: 'apemind-desktop', knowledge_base: 'kb-1' }, { name: 'claude-code', knowledge_base: 'kb-1' }], dropTask: 'claude-code' })
+    await sync.run('manual')
+    const run = (await sync.state()).lastRun
+    assert.equal(run?.trigger, 'manual')
+    assert.deepEqual(run?.failedTasks, ['apemind-desktop'])
   })
 })
