@@ -4,6 +4,7 @@ import { promisify } from 'node:util'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { loadBranding } from './branding.ts'
 import { CliError, CliProcess } from './cli-process.ts'
+import type {} from './models.ts'
 import {
   approvePlaintextHost, plaintextCliEnv, plaintextHostApproved, plaintextRemoteHost, validPlaintextHost,
 } from './plaintext.ts'
@@ -54,6 +55,11 @@ export class AuthorizationController extends TypertRemoteService {
   private brandingLoad: { readonly server: string, readonly promise: Promise<BrandingView> } | undefined
 
   constructor(ctx: Context) { super(ctx, 'authorizationController', { namespace: 'apemindAuth' }) }
+
+  /** Re-read the account after it changed so the model selector follows it. */
+  private async refreshModels(): Promise<void> {
+    await this.ctx.get('apemindModels')?.refresh(true)
+  }
 
   private async run<T>(args: string[], options: Parameters<CliProcess['run']>[1] = {}): Promise<T> {
     // Every CLI process receives the Desktop-approved plaintext hosts. The
@@ -135,6 +141,9 @@ export class AuthorizationController extends TypertRemoteService {
     // "Connected over plaintext" describes a live connection only: a saved
     // account whose credentials are unavailable is not connected.
     const plaintextServer = active && plaintextRemoteHost(active.server) ? active.server : null
+    const models = this.ctx.get('apemindModels')
+    // An account switched outside Desktop is picked up when the settings page reads state.
+    void models?.refresh()
     return {
       activeId: active?.kind === 'api-key' ? active.id : null,
       connections: stored?.kind === 'api-key' ? [this.view(stored)] : [],
@@ -146,6 +155,7 @@ export class AuthorizationController extends TypertRemoteService {
       loginProgress: this.loginProgress,
       plaintextServer,
       plaintextWarningPending: plaintextServer !== null && !this.plaintextAcknowledged.has(plaintextServer),
+      ...models ? { models: models.state() } : {},
     }
   }
 
@@ -211,7 +221,9 @@ export class AuthorizationController extends TypertRemoteService {
     if (this.loginAbort) throw new RemoteError('gateway/bad-request', '登录已经在进行中。', {})
     const controller = new AbortController(); this.loginAbort = controller
     try {
-      const args = ['auth', 'login', '--server', origin]
+      // Model use is not in the CLI's default grant; Desktop asks for it so the
+      // signed-in account's models can be offered in the model selector.
+      const args = ['auth', 'login', '--server', origin, '--scope', 'model.invoke']
       if (connectionId) args.push('--account', connectionId)
       if (device) args.push('--device')
       this.loginProgress = null
@@ -229,6 +241,7 @@ export class AuthorizationController extends TypertRemoteService {
           this.loginProgress = progress
         },
       })
+      await this.refreshModels()
       return this.oauthView(connection)
     } finally {
       if (this.loginAbort === controller) this.loginAbort = undefined
@@ -268,17 +281,20 @@ export class AuthorizationController extends TypertRemoteService {
   @Remote async oauthLogout(connectionId: string): Promise<void> {
     await this.connection(connectionId, 'oauth')
     await this.run(['auth', 'logout', '--account', connectionId])
+    await this.refreshModels()
   }
 
   @Remote
   async connect(origin: string, apiKey: string): Promise<AccountState> {
     if (!apiKey.trim()) throw new RemoteError('gateway/bad-request', '请输入 API Key。', {})
     await this.run<CliConnection>(['auth', 'connect', '--server', origin, '--api-key-stdin'], { input: apiKey })
+    await this.refreshModels()
     return this.state()
   }
 
   @Remote async disconnect(id: string): Promise<AccountState> {
     await this.run(['auth', 'logout', id])
+    await this.refreshModels()
     return this.state()
   }
 }

@@ -1,0 +1,13 @@
+diff --git a/packages/llm/llm-pi-ai/src/index.ts b/packages/llm/llm-pi-ai/src/index.ts
+index 5561ee30..7e1412ee 100644
+--- a/packages/llm/llm-pi-ai/src/index.ts
++++ b/packages/llm/llm-pi-ai/src/index.ts
+@@ -103,7 +103,7 @@ import type { PiAiRequestHeaderContext } from './types.ts'
+ export { PiAiAdapter } from './adapter.ts'
+ export type { PiAiAdapterOptions } from './adapter.ts'
+ export type { PiAiRequestHeaderContext } from './types.ts'
+-export { Config } from './config.ts'
++export { Config, resolveProfiles } from './config.ts'
+ export type {
+   Options,
+   PiAiCompatProfile,
