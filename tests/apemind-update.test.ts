@@ -122,17 +122,21 @@ test('the current release is reported when nothing newer is published', async ()
   assert.equal(none.isUpdateAvailable, false)
 })
 
-test('a check fails only when no server answers', async () => {
+test('a failing signed-in server fails the check instead of falling back', async () => {
   const unreachable = fakeFetch({
-    [endpoint('https://customer.example.com')]: new Error('connect ECONNREFUSED'),
-    [endpoint(APEMIND_DEFAULT_UPDATE_ORIGIN)]: new Response('bad gateway', { status: 502 }),
-  })
-  await assert.rejects(updater(unreachable.fetcher, '0.3.0-rc.1').checkForUpdates(), /ECONNREFUSED.*HTTP 502/)
-  const recovered = fakeFetch({
     [endpoint('https://customer.example.com')]: new Error('connect ECONNREFUSED'),
     [endpoint(APEMIND_DEFAULT_UPDATE_ORIGIN)]: new Response(releaseBody()),
   })
-  assert.equal((await updater(recovered.fetcher, '0.3.0-rc.1').checkForUpdates()).isUpdateAvailable, true)
+  await assert.rejects(updater(unreachable.fetcher, '0.3.0-rc.1').checkForUpdates(), /customer\.example\.com: connect ECONNREFUSED/)
+  assert.deepEqual(unreachable.requested, [endpoint('https://customer.example.com')])
+  const failing = fakeFetch({
+    [endpoint('https://customer.example.com')]: new Response('bad gateway', { status: 502 }),
+    [endpoint(APEMIND_DEFAULT_UPDATE_ORIGIN)]: new Response(releaseBody()),
+  })
+  await assert.rejects(updater(failing.fetcher, '0.3.0-rc.1').checkForUpdates(), /customer\.example\.com answered HTTP 502/)
+  assert.equal(failing.requested.length, 1)
+  const signedOut = fakeFetch({ [endpoint(APEMIND_DEFAULT_UPDATE_ORIGIN)]: new Error('getaddrinfo ENOTFOUND') })
+  await assert.rejects(updater(signedOut.fetcher, '0.3.0-rc.1', [APEMIND_DEFAULT_UPDATE_ORIGIN]).checkForUpdates(), /ENOTFOUND/)
 })
 
 test('a newer release without an installer for this machine is a check failure', async () => {

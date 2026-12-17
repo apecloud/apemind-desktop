@@ -12,7 +12,7 @@ index 9559229b..00d4b429 100644
      productName: 'ApeMind Desktop',
      // The default copyright uses author.name; this line names the product instead.
 diff --git a/apps/desktop/src/locale.ts b/apps/desktop/src/locale.ts
-index 359785d8..85846e84 100644
+index 359785d8..f417ade2 100644
 --- a/apps/desktop/src/locale.ts
 +++ b/apps/desktop/src/locale.ts
 @@ -155,7 +155,7 @@ export const en = {
@@ -20,7 +20,7 @@ index 359785d8..85846e84 100644
    updateTitle: 'ApeMind Desktop Update',
    updateAvailable: 'New version available: {version}',
 -  updateDetail: 'Once the download is complete, you can install the update and restart the app.',
-+  updateDetail: 'The installer published by your ApeMind server opens in the browser. Run it after the download to update.',
++  updateDetail: 'The installer published by your ApeMind server opens in the browser. Quit ApeMind Desktop, then run it to update.',
    installAndRestart: 'Install and Restart',
    later: 'Later',
    updateFailedTitle: 'Update Failed',
@@ -29,7 +29,7 @@ index 359785d8..85846e84 100644
    updateTitle: 'ApeMind Desktop 更新',
    updateAvailable: '发现新版本 {version}',
 -  updateDetail: '下载完成后，可安装并重启应用。',
-+  updateDetail: '将在浏览器中打开 ApeMind 服务端发布的安装包，下载后运行安装包即可完成更新。',
++  updateDetail: '将在浏览器中打开 ApeMind 服务端发布的安装包，下载后请先退出 ApeMind Desktop，再运行安装包完成更新。',
    installAndRestart: '安装并重启',
    later: '稍后',
    updateFailedTitle: '更新失败',
@@ -38,7 +38,7 @@ index 359785d8..85846e84 100644
    updateTitle: 'ApeMind Desktop アップデート',
    updateAvailable: '新しいバージョンがあります: {version}',
 -  updateDetail: 'ダウンロードが完了したら、アップデートをインストールしてアプリを再起動できます。',
-+  updateDetail: 'ApeMind サーバーが公開するインストーラーをブラウザーで開きます。ダウンロード後に実行するとアップデートされます。',
++  updateDetail: 'ApeMind サーバーが公開するインストーラーをブラウザーで開きます。ダウンロード後、ApeMind Desktop を終了してから実行するとアップデートされます。',
    installAndRestart: 'インストールして再起動',
    later: '後で',
    updateFailedTitle: 'アップデートに失敗しました',
@@ -47,7 +47,7 @@ index 359785d8..85846e84 100644
    updateTitle: 'Actualización ApeMind Desktop',
    updateAvailable: 'Nueva versión disponible: {version}',
 -  updateDetail: 'Una vez que se completa la descarga, puede instalar la actualización y reiniciar la aplicación.',
-+  updateDetail: 'El instalador publicado por su servidor ApeMind se abre en el navegador. Ejecútelo después de la descarga para actualizar.',
++  updateDetail: 'El instalador publicado por su servidor ApeMind se abre en el navegador. Cierre ApeMind Desktop y luego ejecútelo para actualizar.',
    installAndRestart: 'Instalar y reiniciar',
    later: 'Más tarde',
    updateFailedTitle: 'Actualización fallida',
@@ -56,7 +56,7 @@ index 359785d8..85846e84 100644
    updateTitle: 'Mise à jour ApeMind Desktop',
    updateAvailable: 'Nouvelle version disponible : {version}',
 -  updateDetail: "Une fois le téléchargement terminé, vous pouvez installer la mise à jour et redémarrer l'application.",
-+  updateDetail: "Le programme d'installation publié par votre serveur ApeMind s'ouvre dans le navigateur. Exécutez-le après le téléchargement pour mettre à jour.",
++  updateDetail: "Le programme d'installation publié par votre serveur ApeMind s'ouvre dans le navigateur. Quittez ApeMind Desktop, puis exécutez-le pour mettre à jour.",
    installAndRestart: 'Installer et redémarrer',
    later: 'Plus tard',
    updateFailedTitle: 'Échec de la mise à jour',
@@ -65,7 +65,7 @@ index 359785d8..85846e84 100644
    updateTitle: 'ApeMind Desktop-Update',
    updateAvailable: 'Neue Version verfügbar: {version}',
 -  updateDetail: 'Sobald der Download abgeschlossen ist, können Sie das Update installieren und die App neu starten.',
-+  updateDetail: 'Das von Ihrem ApeMind-Server veröffentlichte Installationsprogramm wird im Browser geöffnet. Führen Sie es nach dem Download aus, um zu aktualisieren.',
++  updateDetail: 'Das von Ihrem ApeMind-Server veröffentlichte Installationsprogramm wird im Browser geöffnet. Beenden Sie ApeMind Desktop und führen Sie es dann aus, um zu aktualisieren.',
    installAndRestart: 'Installieren und neu starten',
    later: 'Später',
    updateFailedTitle: 'Aktualisierung fehlgeschlagen',
@@ -74,7 +74,7 @@ index 359785d8..85846e84 100644
    updateTitle: 'ApeMind Desktop Обновление',
    updateAvailable: 'Доступна новая версия: {version}.',
 -  updateDetail: 'После завершения загрузки вы можете установить обновление и перезапустить приложение.',
-+  updateDetail: 'Установщик, опубликованный вашим сервером ApeMind, откроется в браузере. Запустите его после загрузки, чтобы обновить приложение.',
++  updateDetail: 'Установщик, опубликованный вашим сервером ApeMind, откроется в браузере. Закройте ApeMind Desktop, затем запустите его, чтобы обновить приложение.',
    installAndRestart: 'Установить и перезапустить',
    later: 'Позже',
    updateFailedTitle: 'Обновление не выполнено',
@@ -83,12 +83,12 @@ index 359785d8..85846e84 100644
    updateTitle: 'ApeMind Desktop Atualização',
    updateAvailable: 'Nova versão disponível: {version}',
 -  updateDetail: 'Assim que o download for concluído, você pode instalar a atualização e reiniciar o aplicativo.',
-+  updateDetail: 'O instalador publicado pelo seu servidor ApeMind abre no navegador. Execute-o após o download para atualizar.',
++  updateDetail: 'O instalador publicado pelo seu servidor ApeMind abre no navegador. Feche o ApeMind Desktop e execute-o para atualizar.',
    installAndRestart: 'Instalar e reiniciar',
    later: 'Mais tarde',
    updateFailedTitle: 'Falha na atualização',
 diff --git a/apps/desktop/src/main.ts b/apps/desktop/src/main.ts
-index 8047a495..120a37f3 100644
+index 8047a495..5a7e3ca9 100644
 --- a/apps/desktop/src/main.ts
 +++ b/apps/desktop/src/main.ts
 @@ -20,6 +20,7 @@ import {
@@ -128,13 +128,15 @@ index 8047a495..120a37f3 100644
    const updates = new DesktopUpdateCoordinator(
      publishUpdate,
      async () => {
-@@ -807,11 +822,14 @@ async function main(): Promise<void> {
+@@ -807,11 +822,16 @@ async function main(): Promise<void> {
        }
        return true
      },
 -    undefined, undefined, undefined,
 +    // ApeMindReleaseUpdater implements the electron-updater members this coordinator uses.
-+    apemindUpdater as object as AppUpdater, () => true, () => displayApeMindRelease(apemindRelease),
++    // Development builds carry no release tag; they check only when an update origin is configured.
++    apemindUpdater as object as AppUpdater, () => app.isPackaged || process.env.APEMIND_DESKTOP_UPDATE_ORIGIN !== undefined,
++    () => displayApeMindRelease(apemindRelease),
      (success, reason) => { void track('desktop_upgrade_download_result', { is_success: success, ...reason === undefined ? {} : { error_reason: reason } }) },
      updateChannel,
 -    undefined,
@@ -145,7 +147,7 @@ index 8047a495..120a37f3 100644
    )
  
    if (initialChannel.kind === 'error') updates.suspendConfiguration(initialChannel.error.path)
-@@ -829,22 +847,16 @@ async function main(): Promise<void> {
+@@ -829,22 +849,16 @@ async function main(): Promise<void> {
    const downloadUpdate = async (version: string, revision = updates.revision): Promise<DesktopUpdateState> => {
      void track('desktop_upgrade_click', {})
      updateJournal?.action('download-requested')
@@ -177,7 +179,7 @@ index 8047a495..120a37f3 100644
  
    protocol.handle(SCHEME, (request) => {
      const url = new URL(request.url)
-@@ -1155,7 +1167,7 @@ async function main(): Promise<void> {
+@@ -1155,7 +1169,7 @@ async function main(): Promise<void> {
          if (state.phase === 'idle') {
            await ordinaryMessageBox({ type: 'info', title: locale.messages.updateCheckTitle,
              message: locale.messages.updateCurrent,

@@ -200,7 +200,8 @@ export function signedInApeMindServer(cli: string, env: NodeJS.ProcessEnv = proc
 }
 
 /**
- * Servers to check, in order: the signed-in server, then the default ApeMind origin.
+ * Servers to check, in order: the signed-in server, then the default ApeMind origin, which is
+ * consulted only when the signed-in server publishes no release.
  * @param signedIn - Signed-in server origin, or null.
  * @param configured - `APEMIND_DESKTOP_UPDATE_ORIGIN`, overriding the default origin.
  * @returns Distinct origins.
@@ -276,23 +277,25 @@ export class ApeMindReleaseUpdater extends EventEmitter {
   }
 
   /**
-   * Read the release published by the first server that publishes one.
+   * Read the release published by the first server that publishes one. Only a server that answers
+   * that it publishes nothing (404, disabled or empty) hands over to the next: a failing signed-in
+   * server fails the check, so a private deployment that is briefly unreachable is never offered
+   * the default origin's release.
    * @returns `isUpdateAvailable` by release-tag order and this machine's installer; the current
-   *   release when no server publishes one. Rejects when no server answers.
+   *   release when no server publishes one. Rejects on the first server that fails to answer.
    */
   async checkForUpdates(): Promise<ApeMindUpdateCheckResult> {
     const { currentRelease, fetch: fetcher, platform, arch } = this.environment
-    const failures: string[] = []
     let release: ApeMindDesktopRelease | null = null
     for (const origin of await this.environment.origins()) {
       try {
         release = await fetchApeMindDesktopRelease(fetcher, origin)
       } catch (error) {
-        failures.push(error instanceof Error ? error.message : String(error))
+        const reason = error instanceof Error ? error.message : String(error)
+        throw new Error(reason.includes(origin) ? reason : `desktop update: ${origin}: ${reason}`, { cause: error })
       }
       if (release !== null) break
     }
-    if (release === null && failures.length > 0) throw new Error(failures.join('; '))
     const order = release === null ? 0 : compareApeMindReleases(release.version, currentRelease)
     if (order === null) throw new Error('desktop update: release version is invalid')
     const url = release === null ? null : apemindDownloadUrl(release, platform, arch)
