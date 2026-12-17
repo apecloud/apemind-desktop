@@ -1,6 +1,10 @@
 # ApeMind Desktop
 
-基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）的 ApeMind 品牌桌面客户端。
+ApeMind Desktop 是 [ApeMind](https://apemind.ai/) 的桌面客户端。ApeMind 是可以私有化部署的[企业 Agent 平台](https://apemind.ai/agents/zh)，它用企业自己的文档和数据回答问题、完成工作，每一步都有出处、有边界。Desktop 让你在独立窗口里使用知识库和 Agent，可以登录 apemind.ai 或你们自己的私有部署，并内置 `apemind` CLI。macOS 和 Windows 安装包见[下载页](https://apemind.ai/download)，安装、登录和内网连接见[客户端文档](https://apemind.ai/docs/developers/clients.html)。
+
+*Desktop client for [ApeMind](https://apemind.ai/), the self-hosted enterprise AI agent platform.*
+
+本仓基于 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）构建 ApeMind 品牌桌面客户端。
 
 **本仓不是 dsh 的 fork。** 它持有的是「版本锁 + 品牌 overlay + 发版流水线」，
 上游代码按 `upstream.lock` 取固定 commit，overlay 保存品牌、登录插件和必要接线。升级时仍可能需要调整补丁，并重新验证构建与功能。
