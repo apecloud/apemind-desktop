@@ -265,7 +265,7 @@ patches:
 - file: patches/25-windows-msvc-coroutine.patch
   kind: build-switch
   targets:
-    - target: packages/experimental/app-cast/native/build.mjs
+    - target: packages/computer-use/app-cast/native/build.mjs
   upstream_logic_changed: true
   reason: >
     windows-latest runner 的 MSVC 18（14.52+）把 <experimental/coroutine> 的弃用
@@ -273,6 +273,8 @@ patches:
     因此在 0.3.0-rc.1 发布打包时失败。按 MSVC 错误文本指引补
     /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS 抑制，属纯编译兼容开关，
     不改变产物行为；待上游迁移到 C++20 <coroutine> 后此补丁可随上下文失效被移除。
+    上游 0.3.0-rc.4 把 app-cast 从 packages/experimental 迁到 packages/computer-use，
+    补丁随路径迁移，内容不变。
 
 # ── 26-welcome-brand.patch：欢迎窗口品牌字标与文案 ─────────────────────
 - file: patches/26-welcome-brand.patch
@@ -412,7 +414,7 @@ resources:
   - source: apps/desktop/resources/apemind-cli.lock.json
     target: apps/desktop/resources/apemind-cli.lock.json
     kind: release-lock
-    note: 内置 CLI v0.7.62（2cd0ac5ee0e69161ce6183fee5dfa9c3dc85cee0）；三个平台的 SHA-256 与公开发布产物实测一致。此版本起 CLI 支持私有部署明文 HTTP 白名单 opt-in（APEMIND-570），Desktop 侧批准清单位于 packages/credentials/apemind-login/src/plaintext.ts。
+    note: 内置 CLI v0.7.63（9ff6a70d61557ad031b3c4d271e00ebdd88b7798）；三个平台的 SHA-256 与公开发布产物实测一致。此版本起 CLI 支持私有部署明文 HTTP 白名单 opt-in（APEMIND-570），Desktop 侧批准清单位于 packages/credentials/apemind-login/src/plaintext.ts。
     upstream_logic_changed: false
 
   - source: apps/desktop/resources/README.md
