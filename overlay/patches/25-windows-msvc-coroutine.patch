@@ -1,7 +1,8 @@
-diff --git a/packages/experimental/app-cast/native/build.mjs b/packages/experimental/app-cast/native/build.mjs
---- a/packages/experimental/app-cast/native/build.mjs
-+++ b/packages/experimental/app-cast/native/build.mjs
-@@ -47,7 +47,7 @@
+diff --git a/packages/computer-use/app-cast/native/build.mjs b/packages/computer-use/app-cast/native/build.mjs
+index ab798e1..472493e 100644
+--- a/packages/computer-use/app-cast/native/build.mjs
++++ b/packages/computer-use/app-cast/native/build.mjs
+@@ -47,7 +47,7 @@ function buildWindows() {
    const scratch = mkdtempSync(resolve(tmpdir(), 'dsh-app-cast-'))
    const output = resolve(bin, 'dsh-app-cast-helper.exe')
    run('cl', [

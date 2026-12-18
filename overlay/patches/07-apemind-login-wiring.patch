@@ -1,6 +1,7 @@
 diff --git a/packages/api/remotes/package.json b/packages/api/remotes/package.json
---- a/packages/api/remotes/package.json	2026-12-08 01:09:56.507978656 +0800
-+++ b/packages/api/remotes/package.json	2026-12-08 01:09:56.519566910 +0800
+index 5a5b55d..232a0f7 100644
+--- a/packages/api/remotes/package.json
++++ b/packages/api/remotes/package.json
 @@ -56,7 +56,8 @@
    ],
    "dependencies": {
@@ -12,9 +13,10 @@ diff --git a/packages/api/remotes/package.json b/packages/api/remotes/package.js
    "peerDependencies": {
      "@deepseek-ai/cordis": "workspace:~",
 diff --git a/packages/api/remotes/src/client/index.ts b/packages/api/remotes/src/client/index.ts
---- a/packages/api/remotes/src/client/index.ts	2026-12-08 01:09:56.563770452 +0800
-+++ b/packages/api/remotes/src/client/index.ts	2026-12-08 01:09:56.574986037 +0800
-@@ -4,6 +4,7 @@
+index 50d1ac8..965209f 100644
+--- a/packages/api/remotes/src/client/index.ts
++++ b/packages/api/remotes/src/client/index.ts
+@@ -4,6 +4,7 @@ import type { Context } from '@deepseek-ai/cordis'
  import productAnalyticsRemote from '@deepseek-ai/dsh-client-product-analytics/remote'
  export type {} from '@deepseek-ai/dsh-client-product-analytics/remote'
  import agentPresetsRemote from '@deepseek-ai/dsh-agent-preset-registry/remote'
@@ -22,7 +24,7 @@ diff --git a/packages/api/remotes/src/client/index.ts b/packages/api/remotes/src
  import userQuestionsRemote from '@deepseek-ai/dsh-user-questions/remote'
  import commandsRemote from '@deepseek-ai/dsh-commands/remote'
  import agentTeamsRemote from '@deepseek-ai/dsh-agent-team/remote'
-@@ -65,6 +66,7 @@
+@@ -65,6 +66,7 @@ export type {
  } from '@deepseek-ai/dsh-plugin-market/types'
  export type { PluginInventorySnapshot } from '@deepseek-ai/dsh-host-plugin-inventory/types'
  export type {} from '@deepseek-ai/dsh-agent-preset-registry/remote'
@@ -30,7 +32,7 @@ diff --git a/packages/api/remotes/src/client/index.ts b/packages/api/remotes/src
  export type {} from '@deepseek-ai/dsh-user-questions/remote'
  export type {} from '@deepseek-ai/dsh-commands/remote'
  export type {} from '@deepseek-ai/dsh-web/remote'
-@@ -207,7 +209,7 @@
+@@ -207,7 +209,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
    const disposers: Array<() => Promise<void>> = []
    try {
      for (const contribution of [
@@ -40,9 +42,10 @@ diff --git a/packages/api/remotes/src/client/index.ts b/packages/api/remotes/src
        pluginInventoryRemote, pluginManagerRemote, mcpManagerRemote, pluginMarketRemote, pluginRegistryProbeRemote,
        connectorAccountsRemote,
 diff --git a/packages/bundle/web-app/cordis.patch.yml b/packages/bundle/web-app/cordis.patch.yml
---- a/packages/bundle/web-app/cordis.patch.yml	2026-12-08 01:09:56.617924861 +0800
-+++ b/packages/bundle/web-app/cordis.patch.yml	2026-12-08 01:09:56.625375792 +0800
-@@ -392,6 +392,10 @@
+index 6fbbf62..c13ee77 100644
+--- a/packages/bundle/web-app/cordis.patch.yml
++++ b/packages/bundle/web-app/cordis.patch.yml
+@@ -398,6 +398,10 @@
      - id: ui-settings-models
        name: '@deepseek-ai/dsh-client-ui-settings-models'
  
@@ -54,20 +57,22 @@ diff --git a/packages/bundle/web-app/cordis.patch.yml b/packages/bundle/web-app/
      # and removes the profile's bundles through the `pluginManager` Remote.
      # Without a profile-backed Host it reports itself unavailable.
 diff --git a/packages/bundle/web-app/package.json b/packages/bundle/web-app/package.json
---- a/packages/bundle/web-app/package.json	2026-12-08 01:09:56.673936992 +0800
-+++ b/packages/bundle/web-app/package.json	2026-12-08 01:09:56.686653005 +0800
-@@ -59,6 +59,7 @@
-   },
-   "dependencies": {
+index 4ecbc07..ca7a202 100644
+--- a/packages/bundle/web-app/package.json
++++ b/packages/bundle/web-app/package.json
+@@ -69,6 +69,7 @@
+     "@deepseek-ai/dsh-app-cast": "workspace:*",
+     "@deepseek-ai/dsh-cua-animations": "workspace:*",
      "@deepseek-ai/dsh-host-authentication-token": "workspace:*",
 +    "@deepseek-ai/dsh-client-ui-apemind-login": "workspace:*",
      "@deepseek-ai/dsh-agent-instructions": "workspace:*",
      "@deepseek-ai/dsh-agent-preset": "workspace:*",
      "@deepseek-ai/dsh-agent-preset-registry": "workspace:*",
 diff --git a/packages/experimental/liveshare/src/endpoint-classification.ts b/packages/experimental/liveshare/src/endpoint-classification.ts
---- a/packages/experimental/liveshare/src/endpoint-classification.ts	2026-12-08 01:09:56.722088231 +0800
-+++ b/packages/experimental/liveshare/src/endpoint-classification.ts	2026-12-08 01:09:56.735509499 +0800
-@@ -115,6 +115,27 @@
+index 49ca2a2..7830c47 100644
+--- a/packages/experimental/liveshare/src/endpoint-classification.ts
++++ b/packages/experimental/liveshare/src/endpoint-classification.ts
+@@ -117,6 +117,27 @@ export const VIEWER_ENDPOINT_CLASSES = {
    'account/startSignIn': 'owner-only', // owner account and sign-in; the served page never reads it
    'account/watch': 'owner-only', // owner account and sign-in; the served page never reads it
    'account/watchExpiry': 'owner-only', // owner account and sign-in; the served page never reads it
@@ -96,9 +101,10 @@ diff --git a/packages/experimental/liveshare/src/endpoint-classification.ts b/pa
    'job/kill': 'owner-only', // owner background jobs
    'session/create': 'owner-only', // owner creates a Session
 diff --git a/tsconfig.client.json b/tsconfig.client.json
---- a/tsconfig.client.json	2026-12-08 01:09:56.814895181 +0800
-+++ b/tsconfig.client.json	2026-12-08 01:09:56.827469110 +0800
-@@ -130,6 +130,7 @@
+index 97a7122..7acc153 100644
+--- a/tsconfig.client.json
++++ b/tsconfig.client.json
+@@ -134,6 +134,7 @@
      { "path": "./packages/client/ui-responsive" },
      { "path": "./packages/client/ui-sidebar" },
      { "path": "./packages/client/ui-brand-official" },
