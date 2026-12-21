@@ -414,7 +414,7 @@ resources:
   - source: apps/desktop/resources/apemind-cli.lock.json
     target: apps/desktop/resources/apemind-cli.lock.json
     kind: release-lock
-    note: 内置 CLI v0.7.68（88ca7d3d840be96272dfcea18927830fbcfccd9e）；三个平台的 SHA-256 与公开发布产物实测一致。此版本起 CLI 支持私有部署明文 HTTP 白名单 opt-in（APEMIND-570），Desktop 侧批准清单位于 packages/credentials/apemind-login/src/plaintext.ts。
+    note: 内置 CLI v0.7.69（de2190183aaf953ccc04688bdbcb42a427eba72b）；三个平台的 SHA-256 与公开发布产物实测一致。此版本起 CLI 支持私有部署明文 HTTP 白名单 opt-in（APEMIND-570），Desktop 侧批准清单位于 packages/credentials/apemind-login/src/plaintext.ts。
     upstream_logic_changed: false
 
   - source: apps/desktop/resources/README.md
